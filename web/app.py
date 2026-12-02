@@ -127,7 +127,7 @@ def construir_publico():
 
 # ── Modelo de recomendación ──────────────────────────────────
 if not (RESULTADOS / 'modelo_mf.npz').exists():
-    print('Entrenando el modelo del proyecto (una sola vez)...')
+    print('Entrenando el modelo del proyecto (una sola vez)...', flush=True)
     subprocess.run([sys.executable, str(RAIZ / 'WRANGLER/04_modelado/scripts/00_entrenar_todo.py')], check=True)
 mf = np.load(RESULTADOS / 'modelo_mf.npz', allow_pickle=True)
 P, Q, bu, bi, mu = mf['P'], mf['Q'], mf['bu'], mf['bi'], float(mf['mu'])
