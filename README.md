@@ -35,11 +35,14 @@ El entrenamiento genera el modelo y las métricas en `WRANGLER/04_modelado/resul
 
 `web/` es una web en Flask. Su parte pública muestra las cifras del dataset ml-latest-small y las métricas del recomendador. Después de iniciar sesión, recomienda 12 películas a la persona del dataset que elijas, con el modelo de factorización matricial de `WRANGLER/04_modelado` (si no está entrenado, la web lo entrena al arrancar).
 
-```powershell
-.\.venv\Scripts\python.exe web/app.py
-```
+**Para arrancarla basta con un script** (solo necesitas Python 3.12 o superior instalado):
 
-Abre `http://localhost:5000`. Las credenciales están en `web/credenciales.toml`, que no se sube a git; `CREDENCIALES.md` explica cómo crearlo. Las pruebas se ejecutan con `python web/test_app.py`.
+- **Windows 11:** doble clic en `iniciar.bat`.
+- **Linux / macOS:** `./iniciar.sh` desde la raíz del repositorio.
+
+La primera vez crea `.venv`, instala `requirements.txt` (unos minutos), te pide un usuario y una contraseña para la web, entrena el modelo y abre `http://localhost:5000` en el navegador. Las siguientes veces arranca directamente. El usuario se guarda solo en tu equipo, en `web/credenciales.toml`, que no se sube a git; para cambiarlo, borra ese archivo y vuelve a ejecutar el script. Para cerrar la web, pulsa Ctrl+C en la ventana del script.
+
+Las pruebas se ejecutan con `python web/test_app.py`.
 
 Los pósters vienen de Wikipedia (IMDb id → Wikidata → imagen del artículo). Sus enlaces están en `web/posters.json`, generado con `python web/obtener_posters.py`; las películas sin póster muestran una portada con su título.
 

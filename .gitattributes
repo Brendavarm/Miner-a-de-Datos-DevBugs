@@ -1,0 +1,3 @@
+# Finales de línea correctos en cada sistema para los lanzadores
+*.bat text eol=crlf
+*.sh text eol=lf
