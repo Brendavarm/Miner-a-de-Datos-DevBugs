@@ -1,0 +1,81 @@
+"""Pruebas de la web:  .venv/bin/python web/test_app.py"""
+import hashlib
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+import app as web  # noqa: E402
+
+SALT = '00' * 16
+CRED = ('[auth]\nusuario = "prueba"\nsalt = "%s"\nhash = "%s"\n'
+        % (SALT, hashlib.pbkdf2_hmac('sha256', b'clave', bytes.fromhex(SALT), 200_000).hex()))
+
+
+def cliente(tmp):
+    web.CREDENCIALES = tmp / 'cred.toml'
+    web.CREDENCIALES.write_text(CRED)
+    return web.app.test_client()
+
+
+def probar(tmp):
+    c = cliente(tmp)
+
+    p = c.get('/api/publico').get_json()
+    assert p['resumen']['ratings'] == 100836 and p['resumen']['usuarios'] == 610
+    assert sum(d['n'] for d in p['dist_rating']) == 100836
+    assert len(p['mas_vistas']) == 10 and p['modelo']['escalera'][-1]['modelo'] == 'Factorización matricial'
+    assert c.get('/').status_code == 200
+    assert all({'id', 'titulo', 'poster'} <= t.keys() for t in p['ticker'])
+
+    # presentación de una película (pública), sin salir a internet
+    llamadas = []
+    original = web.buscar_sinopsis
+    web.buscar_sinopsis = lambda tt: llamadas.append(tt) or {'texto': 'Resumen.', 'idioma': 'es', 'url': 'https://es.wikipedia.org/wiki/X'}
+    web.SINOPSIS.pop(356, None)
+    f = c.get('/api/pelicula/356').get_json()
+    assert f['titulo'] == 'Forrest Gump' and f['puesto'] == 1 and f['sinopsis']['texto'] == 'Resumen.'
+    assert 'vietnam' in f['etiquetas'] and llamadas == ['tt0109830']
+    c.get('/api/pelicula/356')
+    assert len(llamadas) == 1                                             # el resumen queda en caché
+    web.buscar_sinopsis = lambda tt: (_ for _ in ()).throw(TimeoutError('sin red'))
+    web.SINOPSIS.pop(1, None)
+    assert c.get('/api/pelicula/1').get_json()['sinopsis'] is None        # sin Wikipedia la ficha sigue saliendo
+    web.buscar_sinopsis = original
+    assert c.get('/api/pelicula/999999').status_code == 404
+    if web.POSTERS:                                                       # con posters.json generado
+        assert all(m['poster'].startswith('https://upload.wikimedia.org/') for m in p['mas_vistas'])
+
+    assert c.get('/api/recomendar/1').status_code == 401                 # privado sin sesión
+    assert c.post('/api/login', json={'usuario': 'prueba', 'clave': 'mala'}).status_code == 401
+    assert c.post('/api/login', json={}).status_code == 400
+    assert c.post('/api/login', json={'usuario': 'prueba', 'clave': 'clave'}).status_code == 200
+    assert c.get('/api/sesion').get_json()['usuario'] == 'prueba'
+
+    assert c.get('/api/recomendar/99999').status_code == 404
+    d = c.get('/api/recomendar/414').get_json()
+    recs = d['recomendaciones']
+    vistas = set(web.ratings.loc[web.ratings.userId == 414, 'movieId'])
+    assert len(recs) == web.N_RECS and not vistas & {r['id'] for r in recs}   # nunca recomienda lo ya visto
+    assert all(r['n'] >= web.MIN_RATINGS_RECOMENDABLE for r in recs)
+    assert [r['prediccion'] for r in recs] == sorted((r['prediccion'] for r in recs), reverse=True)
+
+    anim = c.get('/api/recomendar/414?genero=Animation').get_json()['recomendaciones']
+    assert anim and all('Animation' in r['generos'] for r in anim)
+
+    c.post('/api/logout')
+    assert c.get('/api/recomendar/414').status_code == 401
+
+    web.FALLOS.clear()                                                    # bloqueo tras muchos fallos
+    for _ in range(web.MAX_FALLOS):
+        assert c.post('/api/login', json={'usuario': 'prueba', 'clave': 'mala'}).status_code == 401
+    assert c.post('/api/login', json={'usuario': 'prueba', 'clave': 'clave'}).status_code == 429
+    web.FALLOS.clear()
+
+
+if __name__ == '__main__':
+    import tempfile
+    original = web.CREDENCIALES
+    with tempfile.TemporaryDirectory() as t:
+        probar(Path(t))
+    web.CREDENCIALES = original
+    print('OK')
