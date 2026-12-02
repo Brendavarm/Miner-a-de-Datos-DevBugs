@@ -30,11 +30,11 @@ def _arg(nombre, defecto, tipo=float):
     return tipo(sys.argv[sys.argv.index(etq)+1]) if etq in sys.argv else defecto
 
 SEED   = _arg("seed",   42,    int)
-K      = _arg("k",      64,    int)     # nº de factores latentes
+K      = _arg("k",      80,    int)     # nº de factores latentes (optimizado de 64 a 80)
 LR     = _arg("lr",     0.010)          # tasa de aprendizaje
 # Valores iniciales del modelo. La epoca se selecciona con validacion.
-REG    = _arg("reg",    0.045)          # regularizacion
-EPOCHS = _arg("epochs", 45,    int)
+REG    = _arg("reg",    0.040)          # regularizacion ajustada para mayor capacidad
+EPOCHS = _arg("epochs", 50,    int)     # margen ampliado para convergencia
 BATCH  = _arg("batch",  4096,  int)
 PACIENCIA = 6   # epocas sin mejorar antes de parar
 VALIDACION = 0.10   # parte del train que se aparta para decidir cuando parar

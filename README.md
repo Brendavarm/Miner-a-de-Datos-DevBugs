@@ -11,7 +11,10 @@ La fuente del proyecto es [MovieLens ml-latest-small](anexo_ml-latest-small/ml-l
 | Actividad | Archivo |
 |---|---|
 | Análisis exploratorio del Hito 2 | [Cuaderno de EDA](anexo_ml-latest-small/evaluacion_procesual_hito_2.ipynb) |
-| Clasificación con árbol de decisión | [Cuaderno de clasificación](anexo_ml-latest-small/arbol_decision_movielens.ipynb) |
+| Evaluación grupal CRISP-DM (H3) | [Cuaderno grupal](h3_03_evaluacion1_grupal_proyecto_crisp.ipynb) |
+| Respuestas a las 10 preguntas | [Cuaderno de respuestas](eval_respuestas_10_preguntas.ipynb) |
+| Clasificación con regresión logística | [Cuaderno de regresión](WRANGLER/07_regresion_logistica/regresion_logistica.ipynb) |
+| Clasificación con árbol de decisión | [Cuaderno del árbol](WRANGLER/08_arbol_decision/arbol_decision.ipynb) · [Versión del anexo](anexo_ml-latest-small/arbol_decision_movielens.ipynb) |
 | Segmentación con K-means | [Cuaderno del Hito 4](anexo_ml-latest-small/h4_1_kmeans_movielens.ipynb) |
 | Recomendador y evaluación | [Entrenamiento](WRANGLER/04_modelado/scripts/00_entrenar_todo.py) · [Panel](WRANGLER/04_modelado/resultados.html) |
 | Presentación | [Canva](enlace_canva.txt) |
@@ -26,8 +29,23 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe WRANGLER/04_modelado/scripts/00_entrenar_todo.py
 ```
 
-El entrenamiento genera el modelo y las métricas en `WRANGLER/04_modelado/resultados/`. Para ver el panel, inicia `python -m http.server` en la raíz y abre `http://localhost:8000/WRANGLER/04_modelado/resultados.html`. Para ejecutar los cuadernos de 100K, abre `anexo_ml-latest-small/` en VS Code y elige el kernel de `.venv`.
+El entrenamiento genera el modelo y las métricas en `WRANGLER/04_modelado/resultados/`. Para ver el panel, inicia `python -m http.server` en la raíz y abre `http://localhost:8000/WRANGLER/04_modelado/resultados.html`. Para los cuadernos, abre la carpeta del repositorio en VS Code y elige el kernel de `.venv`; cada cuaderno usa rutas relativas a su propia carpeta.
 
-## Entregas previas con 1M
+### Web: Cartelera MovieLens
 
-El cuaderno grupal H3, la regresión logística y el árbol de decisión en `WRANGLER/07_regresion_logistica/` y `WRANGLER/08_arbol_decision/`, y los informes anteriores con cifras de 1M documentan esa etapa del proyecto. Para reproducirlos con sus datos originales, usa el commit `856ab7ad`. Para la versión actual de 100K, usa los cuadernos y el entrenamiento de la tabla.
+`web/` es una web en Flask. Su parte pública muestra las cifras del dataset ml-latest-small y las métricas del recomendador. Después de iniciar sesión, recomienda 12 películas a la persona del dataset que elijas, con el modelo de factorización matricial de `WRANGLER/04_modelado` (si no está entrenado, la web lo entrena al arrancar).
+
+**Para arrancarla basta con un script** (solo necesitas Python 3.12 o superior instalado):
+
+- **Windows 11:** doble clic en `iniciar.bat`.
+- **Linux / macOS:** `./iniciar.sh` desde la raíz del repositorio.
+
+La primera vez crea `.venv`, instala `requirements.txt` (unos minutos), te pide un usuario y una contraseña para la web, entrena el modelo y abre `http://localhost:5000` en el navegador. Las siguientes veces arranca directamente. El usuario se guarda solo en tu equipo, en `web/credenciales.toml`, que no se sube a git; para cambiarlo, borra ese archivo y vuelve a ejecutar el script. Para cerrar la web, pulsa Ctrl+C en la ventana del script.
+
+Las pruebas se ejecutan con `python web/test_app.py`.
+
+Los pósters vienen de Wikipedia (IMDb id → Wikidata → imagen del artículo). Sus enlaces están en `web/posters.json`, generado con `python web/obtener_posters.py`; las películas sin póster muestran una portada con su título.
+
+## Historial
+
+Hasta el commit `856ab7ad` el proyecto usaba MovieLens 1M. Desde la rama `devlop` todo el repositorio usa ml-latest-small: los cuadernos de clasificación se volvieron a ejecutar sin las variables de sexo y edad, que este conjunto de datos no incluye.
