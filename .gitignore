@@ -22,3 +22,7 @@ WRANGLER/04_modelado/resultados/
 anexo_ml-latest-small/output/
 anexo_ml-latest-small/output_arbol_decision/
 anexo_ml-latest-small/output_kmeans/
+
+# Credenciales locales de la web (ver CREDENCIALES.md)
+web/credenciales.toml
+CREDENCIALES.md
