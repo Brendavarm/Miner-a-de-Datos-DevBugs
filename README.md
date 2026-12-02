@@ -31,6 +31,18 @@ py -3.12 -m venv .venv
 
 El entrenamiento genera el modelo y las métricas en `WRANGLER/04_modelado/resultados/`. Para ver el panel, inicia `python -m http.server` en la raíz y abre `http://localhost:8000/WRANGLER/04_modelado/resultados.html`. Para los cuadernos, abre la carpeta del repositorio en VS Code y elige el kernel de `.venv`; cada cuaderno usa rutas relativas a su propia carpeta.
 
+### Web: Cartelera MovieLens
+
+`web/` es una web en Flask. Su parte pública muestra las cifras del dataset ml-latest-small y las métricas del recomendador. Después de iniciar sesión, recomienda 12 películas a la persona del dataset que elijas, con el modelo de factorización matricial de `WRANGLER/04_modelado` (si no está entrenado, la web lo entrena al arrancar).
+
+```powershell
+.\.venv\Scripts\python.exe web/app.py
+```
+
+Abre `http://localhost:5000`. Las credenciales están en `web/credenciales.toml`, que no se sube a git; `CREDENCIALES.md` explica cómo crearlo. Las pruebas se ejecutan con `python web/test_app.py`.
+
+Los pósters vienen de Wikipedia (IMDb id → Wikidata → imagen del artículo). Sus enlaces están en `web/posters.json`, generado con `python web/obtener_posters.py`; las películas sin póster muestran una portada con su título.
+
 ## Historial
 
 Hasta el commit `856ab7ad` el proyecto usaba MovieLens 1M. Desde la rama `devlop` todo el repositorio usa ml-latest-small: los cuadernos de clasificación se volvieron a ejecutar sin las variables de sexo y edad, que este conjunto de datos no incluye.
