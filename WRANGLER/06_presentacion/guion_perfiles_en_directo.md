@@ -1,0 +1,55 @@
+# Perfiles en directo: guion para la defensa
+
+Página: `/ensayo` en la web (enlace «En directo» del menú de la cartelera). También se puede abrir
+`web/static/ensayo.html` como archivo, sin conexión, si falla el túnel.
+
+## Qué muestra
+
+Para cada perfil de K-Means hay dos usuarios reales de MovieLens: un **caso típico** y el **peor caso**.
+De cada uno se toman las películas que calificó y que quedaron **reservadas para la prueba** (el modelo
+no las vio al entrenar). El modelo las ordena por la nota que predice y la página revela, una a una,
+las diez primeras con su nota real. Es el mismo cálculo de la Precision@10 de `03c_antes_despues.py`,
+mostrado usuario por usuario.
+
+**Cómo se eligen los usuarios (regla fija, la aplica `web/generar_ensayo.py`).** Entre los usuarios
+con al menos 10 notas reservadas (389 en total), el caso típico es el de aciertos más cercanos a la
+mediana de su perfil y el peor caso el de menos aciertos. Si empatan, se elige el que tiene más notas
+reservadas y después el userId menor. No se eligieron a mano.
+
+| Perfil | Mediana del perfil | Caso típico | Peor caso |
+|---|---:|---|---|
+| Ocasionales inactivos (286) | 7/10 | usuario 313: 7/10 | usuario 361: 1/10 |
+| Intensivos de larga trayectoria (151) | 7/10 | usuario 274: 7/10 | usuario 89: 1/10 |
+| Ocasionales recientes con notas altas (156) | 7,5/10 | usuario 495: 7/10 | usuario 47: 2/10 |
+| Etiquetadores (17) | 8/10 | usuario 474: 8/10 | usuario 567: 3/10 |
+
+Modelo de 64 factores, partición aleatoria con semilla 42 (20.168 notas de prueba). Si se vuelve a
+entrenar o a ejecutar el cuaderno K-Means, regenerar con `python web/generar_ensayo.py`: la tabla puede
+cambiar y el script se detiene si algo no coincide con el entrenamiento.
+
+## Pasada de 90 segundos
+
+| Tiempo | Acción | Qué decir |
+|---|---|---|
+| 0 a 20 s | Cartelera: entrar y cambiar entre dos personas. | «Esta es la web que usa el modelo entrenado para recomendar diez películas que cada persona todavía no vio». |
+| 20 a 45 s | «En directo», perfil **Ocasionales inactivos**, caso típico (usuario 313). Pulsar **Revelar nota** cinco veces. | Tras la tercera: «las tres primeras tuvieron 4 estrellas o más». En la quinta, *Rocky*: «el modelo estimó 4,26 y la nota real fue 2: aquí se equivocó por más de dos estrellas». |
+| 45 a 65 s | Cambiar a **×2** y **Reproducir**. Termina en 7/10. | «Siete de diez, justo la mediana de su perfil. Es un usuario típico, no uno elegido por salir bien». |
+| 65 a 90 s | **Peor caso** del mismo perfil (usuario 361) y reproducir. Termina en 1/10. | «También mostramos dónde falla. Con este usuario el modelo ya era prudente: ninguna predicción pasó de 3,8 estrellas. En los 389 usuarios evaluados la precisión es 68,15 %». |
+
+## Mensaje de rigor (por si preguntan)
+
+- Los 7/10 o 1/10 son de personas concretas. La cifra del proyecto es la **Precision@10 de 68,15 %**
+  frente a 64,68 % de la popularidad, promedio de los 389 usuarios evaluables.
+- La cartelera y este ensayo usan listas de 10, pero no los mismos candidatos: la cartelera elige
+  entre películas **no calificadas**; el ensayo, entre las **calificadas y reservadas para la prueba**,
+  porque solo en esas se conoce la nota real.
+- Los perfiles de K-Means se calcularon con el historial completo de cada usuario y aquí sirven solo
+  de etiqueta para agrupar los casos.
+- Los avisos aparecen con reglas fijas: error de 1 estrella o más, tres primeros aciertos seguidos y
+  resumen al completar el Top-10. ×1 y ×2 solo cambian el ritmo, no el orden.
+
+## Origen
+
+La idea y la primera versión del ensayo (página, generador y guion) las preparó el equipo. Esta
+versión la integra en Flask, elige los usuarios con la regla de arriba, agrega el peor caso y el
+promedio general, y corrige que el aviso de error quedaba visible en la película siguiente.
