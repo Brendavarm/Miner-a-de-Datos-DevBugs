@@ -8,13 +8,15 @@ Ingeniería de Sistemas — Universidad Franz Tamayo · Docente: Enrique Alejand
 
 La fuente del proyecto es [MovieLens ml-latest-small](anexo_ml-latest-small/ml-latest-small/), con **100.836 calificaciones** de 610 usuarios. La carpeta contiene las calificaciones, el catálogo de películas, las etiquetas y los enlaces.
 
+> **No es el «MovieLens 100K» clásico (`ml-100k`, 943 usuarios, 1998).** Este proyecto usa `ml-latest-small`: 100.836 calificaciones de 610 usuarios sobre 9.742 películas (9.724 con alguna nota), con etiquetas y sin datos demográficos (no trae sexo, edad ni ocupación). En la exposición conviene decir «MovieLens ml-latest-small, unas 100 mil calificaciones». Hasta el commit `856ab7ad` se usaba MovieLens 1M.
+
 | Actividad | Archivo |
 |---|---|
 | Análisis exploratorio del Hito 2 | [Cuaderno de EDA](anexo_ml-latest-small/evaluacion_procesual_hito_2.ipynb) |
 | Evaluación grupal CRISP-DM (H3) | [Cuaderno grupal](h3_03_evaluacion1_grupal_proyecto_crisp.ipynb) |
 | Respuestas a las 10 preguntas | [Cuaderno de respuestas](eval_respuestas_10_preguntas.ipynb) |
 | Clasificación con regresión logística | [Cuaderno de regresión](WRANGLER/07_regresion_logistica/regresion_logistica.ipynb) |
-| Clasificación con árbol de decisión | [Cuaderno del árbol](WRANGLER/08_arbol_decision/arbol_decision.ipynb) · [Versión del anexo](anexo_ml-latest-small/arbol_decision_movielens.ipynb) |
+| Clasificación con árbol de decisión | [Cuaderno del árbol](WRANGLER/08_arbol_decision/arbol_decision.ipynb) · [Versión del anexo](anexo_ml-latest-small/arbol_decision_movielens.ipynb) (diagnóstico: tiene fuga de datos) |
 | Segmentación con K-means | [Cuaderno del Hito 4](anexo_ml-latest-small/h4_1_kmeans_movielens.ipynb) |
 | Recomendador y evaluación | [Entrenamiento](WRANGLER/04_modelado/scripts/00_entrenar_todo.py) · [Panel](WRANGLER/04_modelado/resultados.html) |
 | Presentación | [Canva](enlace_canva.txt) |
