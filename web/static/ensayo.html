@@ -1,0 +1,881 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Perfiles en directo · Cartelera MovieLens</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<!-- Página autónoma: los datos van incrustados (los genera web/generar_ensayo.py) y funciona sin conexión.
+     Basada en el ensayo DevBugs_ensayo_perfiles.html que preparó el equipo. -->
+<style>
+  :root{color-scheme:dark;--sala:#1a1330;--telon:#231a3b;--hondo:#160f29;--borde:#3d3062;--luz:#f4eedd;--tenue:#bdb3d1;
+    --bombilla:#ffc857;--menta:#8de0c3;--sello:#ff8fa3;
+    --display:"Big Shoulders Display","Arial Narrow","Roboto Condensed",sans-serif;--texto:"Hanken Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--sala);color:var(--luz);font:16px/1.5 var(--texto)}
+  main,footer{width:min(1180px,calc(100% - 36px));margin:auto}
+  header{padding:34px 0 18px}
+  .volver{color:var(--bombilla);font-weight:700;font-size:.9rem;text-decoration:none}
+  .volver:hover{text-decoration:underline}
+  h1,h2,h3,p{margin:0}
+  h1{font:900 clamp(2.6rem,6vw,4.6rem)/1 var(--display);letter-spacing:.01em;margin:.25em 0 .2em}
+  header p,small,.tenue{color:var(--tenue)}
+  h2{font-size:1.12rem}h3{font-size:1rem}
+  .fila-perfiles{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:8px 0 10px}
+  .perfiles,.stats,.graficos{display:grid;gap:12px}
+  .perfiles{grid-template-columns:repeat(4,minmax(0,1fr));margin:6px 0 16px}
+  button{background:var(--telon);color:var(--luz);border:1px solid var(--borde);padding:8px 13px;border-radius:8px;font:inherit;font-weight:650;cursor:pointer;min-height:42px}
+  button:hover:not(:disabled){border-color:var(--bombilla)}
+  button:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--menta);outline-offset:3px}
+  button:disabled{opacity:.45;cursor:default}
+  .perfiles button{text-align:left;min-height:86px;padding:11px 13px}
+  .perfiles small{display:block;font-size:.8rem;font-weight:400;margin-top:3px}
+  button[aria-pressed=true]{border-color:var(--bombilla);box-shadow:inset 0 0 0 1px var(--bombilla)}
+  .grupo{display:flex;gap:5px}
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(285px,.45fr);gap:14px}
+  .panel{background:var(--telon);border:1px solid var(--borde);border-radius:12px;padding:16px;min-width:0}
+  .controles{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:13px 0}
+  .controles .principal{background:var(--bombilla);color:#26190c;border-color:var(--bombilla)}
+  .controles .grupo{margin-left:auto}
+  #estado{margin:6px 0;color:var(--tenue);font-size:.88rem}
+  progress{width:100%;height:9px;accent-color:var(--menta);display:block}
+  .stats{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:14px;gap:8px}
+  .stat{background:var(--hondo);border-radius:8px;padding:8px 10px}
+  .stat b{display:block;font-size:clamp(1.1rem,2vw,1.45rem);font-variant-numeric:tabular-nums}
+  .stat small{font-size:.76rem;line-height:1.3;display:block}
+  .evento{display:flex;flex-direction:column;gap:8px;min-height:130px;margin-top:10px;border-left:3px solid var(--bombilla);padding-left:12px}
+  .evento h3{font-size:1.2rem}
+  .notas{display:flex;gap:7px;flex-wrap:wrap}
+  .notas b{font-variant-numeric:tabular-nums}
+  .chip{background:var(--hondo);padding:3px 8px;border-radius:5px}
+  #aviso{min-height:48px;font-size:.9rem;margin-top:8px}
+  #aviso.error{color:var(--sello)}#aviso.bien{color:var(--menta)}
+  .graficos{grid-template-columns:1.5fr 1fr;margin-top:14px}
+  canvas{width:100%;height:200px;display:block}
+  .leyenda{display:flex;gap:12px;color:var(--tenue);font-size:.8rem;margin-top:5px}
+  .leyenda span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--bombilla);margin-right:6px}
+  .leyenda .real::before,.leyenda .acierto::before{background:var(--menta)}
+  details{margin-top:14px}
+  summary{cursor:pointer;font-weight:650}
+  .scroll{overflow:auto}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:.88rem;text-align:left}
+  td,th{padding:8px;border-bottom:1px solid var(--borde)}
+  td:nth-last-child(-n+2){font-variant-numeric:tabular-nums;white-space:nowrap}
+  footer{color:var(--tenue);font-size:.82rem;padding:17px 0 28px;display:grid;gap:6px}
+  @media(max-width:780px){.perfiles{grid-template-columns:repeat(2,minmax(0,1fr))}.layout,.graficos{grid-template-columns:1fr}
+    .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.controles .grupo{margin-left:0}header{padding-top:22px}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <a class="volver" href="/">← Volver a la cartelera</a>
+    <h1>Perfiles en directo</h1>
+    <p>Elige un perfil de K-Means y revela, una a una, las diez películas que el modelo puso primero. Cada una tiene una nota real que el modelo nunca vio al entrenar.</p>
+  </header>
+  <div class="fila-perfiles">
+    <h2 id="perfiles-titulo">Perfiles de K-Means</h2>
+    <div class="grupo" role="group" aria-label="Qué caso mostrar">
+      <button id="caso-tipico" aria-pressed="true">Caso típico</button>
+      <button id="caso-peor" aria-pressed="false">Peor caso</button>
+    </div>
+  </div>
+  <div class="perfiles" id="perfiles" role="group" aria-labelledby="perfiles-titulo"></div>
+  <div class="layout">
+    <section class="panel" aria-label="Controles y resultados">
+      <h2 id="activo"></h2>
+      <div class="controles" role="group" aria-label="Reproducción">
+        <button id="reproducir" class="principal">Reproducir</button>
+        <button id="paso">Revelar nota</button>
+        <button id="reiniciar">Reiniciar</button>
+        <div class="grupo" role="group" aria-label="Velocidad">
+          <button id="vel-1" aria-pressed="true" aria-label="Velocidad 1×">×1</button>
+          <button id="vel-2" aria-pressed="false" aria-label="Velocidad 2×">×2</button>
+        </div>
+      </div>
+      <p id="estado"></p>
+      <progress id="progreso" max="10" value="0" aria-label="Notas reveladas"></progress>
+      <div class="stats">
+        <div class="stat"><small>Aciertos revelados</small><b id="aciertos">0/0</b></div>
+        <div class="stat"><small>Error medio de lo revelado</small><b id="mae">–</b></div>
+        <div class="stat"><small>Mediana de su perfil</small><b id="mediana">–</b></div>
+        <div class="stat"><small id="global-txt">Promedio en todos los usuarios</small><b id="global">–</b></div>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="pantalla-titulo">
+      <h2 id="pantalla-titulo">En pantalla</h2>
+      <div class="evento">
+        <small id="evento-parte"></small>
+        <h3 id="pelicula"></h3>
+        <div class="notas">
+          <span class="chip">Estimada <b id="estimada"></b></span>
+          <span class="chip">Real <b id="real"></b></span>
+        </div>
+      </div>
+      <p id="aviso" role="status"></p>
+    </section>
+  </div>
+  <div class="graficos">
+    <section class="panel" aria-labelledby="g1-titulo">
+      <h2 id="g1-titulo">Nota estimada frente a nota real</h2>
+      <div class="leyenda"><span>Estimada</span><span class="real">Real</span></div>
+      <canvas id="g-notas" role="img" aria-label="Gráfico de notas estimadas y reales, de 0,5 a 5 estrellas"></canvas>
+    </section>
+    <section class="panel" aria-labelledby="g2-titulo">
+      <h2 id="g2-titulo">Aciertos acumulados</h2>
+      <div class="leyenda"><span class="acierto">Nota real de 4★ o más</span></div>
+      <canvas id="g-aciertos" role="img" aria-label="Gráfico de aciertos acumulados a medida que se revelan las notas"></canvas>
+    </section>
+  </div>
+  <details class="panel">
+    <summary>Ver las notas reveladas</summary>
+    <div class="scroll">
+      <table><thead><tr><th scope="col">Orden</th><th scope="col">Película</th><th scope="col">Estimada</th><th scope="col">Real</th></tr></thead><tbody id="filas"></tbody></table>
+    </div>
+  </details>
+</main>
+<footer>
+  <p id="fuente"></p>
+  <p id="regla"></p>
+</footer>
+<script type="application/json" id="replay-data">
+{
+ "commit": "b8a1bc16",
+ "dataset": "MovieLens ml-latest-small",
+ "calificaciones": 100836,
+ "sha256_ratings": "aa289ca83157595d0df6aea1be6a4ded676ddc4385472e8313a8ed9805352646",
+ "factores": 64,
+ "semilla": 42,
+ "prueba": 20168,
+ "k": 10,
+ "relevante": 4.0,
+ "p10_global": 0.6814910025706942,
+ "usuarios_evaluados": 389,
+ "perfiles": [
+  {
+   "cluster": 0,
+   "nombre": "Ocasionales inactivos",
+   "tamano": 286,
+   "evaluables": 136,
+   "mediana": 7.0,
+   "media": 6.36,
+   "casos": {
+    "tipico": {
+     "usuario": 313,
+     "n_prueba": 67,
+     "eventos": [
+      {
+       "movie_id": 2571,
+       "titulo": "Matrix, The (1999)",
+       "estimada": 4.8432,
+       "real": 5.0
+      },
+      {
+       "movie_id": 750,
+       "titulo": "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb (1964)",
+       "estimada": 4.6376,
+       "real": 5.0
+      },
+      {
+       "movie_id": 1391,
+       "titulo": "Mars Attacks! (1996)",
+       "estimada": 4.365,
+       "real": 4.0
+      },
+      {
+       "movie_id": 1199,
+       "titulo": "Brazil (1985)",
+       "estimada": 4.2847,
+       "real": 5.0
+      },
+      {
+       "movie_id": 1954,
+       "titulo": "Rocky (1976)",
+       "estimada": 4.2587,
+       "real": 2.0
+      },
+      {
+       "movie_id": 1278,
+       "titulo": "Young Frankenstein (1974)",
+       "estimada": 4.1568,
+       "real": 3.0
+      },
+      {
+       "movie_id": 2161,
+       "titulo": "NeverEnding Story, The (1984)",
+       "estimada": 4.1371,
+       "real": 2.0
+      },
+      {
+       "movie_id": 1222,
+       "titulo": "Full Metal Jacket (1987)",
+       "estimada": 4.103,
+       "real": 5.0
+      },
+      {
+       "movie_id": 3994,
+       "titulo": "Unbreakable (2000)",
+       "estimada": 3.9859,
+       "real": 5.0
+      },
+      {
+       "movie_id": 1060,
+       "titulo": "Swingers (1996)",
+       "estimada": 3.9751,
+       "real": 4.0
+      }
+     ],
+     "aciertos": 7
+    },
+    "peor": {
+     "usuario": 361,
+     "n_prueba": 24,
+     "eventos": [
+      {
+       "movie_id": 1210,
+       "titulo": "Star Wars: Episode VI - Return of the Jedi (1983)",
+       "estimada": 3.7861,
+       "real": 2.0
+      },
+      {
+       "movie_id": 33794,
+       "titulo": "Batman Begins (2005)",
+       "estimada": 3.6506,
+       "real": 4.0
+      },
+      {
+       "movie_id": 10,
+       "titulo": "GoldenEye (1995)",
+       "estimada": 3.6467,
+       "real": 3.5
+      },
+      {
+       "movie_id": 1370,
+       "titulo": "Die Hard 2 (1990)",
+       "estimada": 3.5248,
+       "real": 3.5
+      },
+      {
+       "movie_id": 260,
+       "titulo": "Star Wars: Episode IV - A New Hope (1977)",
+       "estimada": 3.5091,
+       "real": 2.0
+      },
+      {
+       "movie_id": 370,
+       "titulo": "Naked Gun 33 1/3: The Final Insult (1994)",
+       "estimada": 3.4603,
+       "real": 3.5
+      },
+      {
+       "movie_id": 1374,
+       "titulo": "Star Trek II: The Wrath of Khan (1982)",
+       "estimada": 3.4549,
+       "real": 2.0
+      },
+      {
+       "movie_id": 7022,
+       "titulo": "Battle Royale (Batoru rowaiaru) (2000)",
+       "estimada": 3.4495,
+       "real": 2.0
+      },
+      {
+       "movie_id": 318,
+       "titulo": "Shawshank Redemption, The (1994)",
+       "estimada": 3.4442,
+       "real": 3.0
+      },
+      {
+       "movie_id": 6365,
+       "titulo": "Matrix Reloaded, The (2003)",
+       "estimada": 3.4146,
+       "real": 3.0
+      }
+     ],
+     "aciertos": 1
+    }
+   }
+  },
+  {
+   "cluster": 1,
+   "nombre": "Intensivos de larga trayectoria",
+   "tamano": 151,
+   "evaluables": 150,
+   "mediana": 7.0,
+   "media": 6.95,
+   "casos": {
+    "tipico": {
+     "usuario": 274,
+     "n_prueba": 291,
+     "eventos": [
+      {
+       "movie_id": 1198,
+       "titulo": "Raiders of the Lost Ark (Indiana Jones and the Raiders of the Lost Ark) (1981)",
+       "estimada": 4.195,
+       "real": 4.0
+      },
+      {
+       "movie_id": 48516,
+       "titulo": "Departed, The (2006)",
+       "estimada": 4.1266,
+       "real": 4.0
+      },
+      {
+       "movie_id": 1274,
+       "titulo": "Akira (1988)",
+       "estimada": 4.1023,
+       "real": 4.0
+      },
+      {
+       "movie_id": 2160,
+       "titulo": "Rosemary's Baby (1968)",
+       "estimada": 4.1011,
+       "real": 3.5
+      },
+      {
+       "movie_id": 6016,
+       "titulo": "City of God (Cidade de Deus) (2002)",
+       "estimada": 4.0941,
+       "real": 4.0
+      },
+      {
+       "movie_id": 175,
+       "titulo": "Kids (1995)",
+       "estimada": 4.0517,
+       "real": 3.0
+      },
+      {
+       "movie_id": 3275,
+       "titulo": "Boondock Saints, The (2000)",
+       "estimada": 4.0492,
+       "real": 4.5
+      },
+      {
+       "movie_id": 589,
+       "titulo": "Terminator 2: Judgment Day (1991)",
+       "estimada": 4.0433,
+       "real": 4.5
+      },
+      {
+       "movie_id": 750,
+       "titulo": "Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb (1964)",
+       "estimada": 3.9914,
+       "real": 4.0
+      },
+      {
+       "movie_id": 7153,
+       "titulo": "Lord of the Rings: The Return of the King, The (2003)",
+       "estimada": 3.9821,
+       "real": 3.0
+      }
+     ],
+     "aciertos": 7
+    },
+    "peor": {
+     "usuario": 89,
+     "n_prueba": 112,
+     "eventos": [
+      {
+       "movie_id": 905,
+       "titulo": "It Happened One Night (1934)",
+       "estimada": 4.3448,
+       "real": 3.0
+      },
+      {
+       "movie_id": 92259,
+       "titulo": "Intouchables (2011)",
+       "estimada": 4.1662,
+       "real": 2.5
+      },
+      {
+       "movie_id": 6666,
+       "titulo": "Discreet Charm of the Bourgeoisie, The (Charme discret de la bourgeoisie, Le) (1972)",
+       "estimada": 4.0733,
+       "real": 3.5
+      },
+      {
+       "movie_id": 116897,
+       "titulo": "Wild Tales (2014)",
+       "estimada": 4.0452,
+       "real": 2.5
+      },
+      {
+       "movie_id": 356,
+       "titulo": "Forrest Gump (1994)",
+       "estimada": 3.9894,
+       "real": 0.5
+      },
+      {
+       "movie_id": 1197,
+       "titulo": "Princess Bride, The (1987)",
+       "estimada": 3.9568,
+       "real": 2.0
+      },
+      {
+       "movie_id": 1230,
+       "titulo": "Annie Hall (1977)",
+       "estimada": 3.9555,
+       "real": 1.5
+      },
+      {
+       "movie_id": 58998,
+       "titulo": "Forgetting Sarah Marshall (2008)",
+       "estimada": 3.8658,
+       "real": 3.0
+      },
+      {
+       "movie_id": 44022,
+       "titulo": "Ice Age 2: The Meltdown (2006)",
+       "estimada": 3.8112,
+       "real": 1.0
+      },
+      {
+       "movie_id": 8360,
+       "titulo": "Shrek 2 (2004)",
+       "estimada": 3.7659,
+       "real": 4.5
+      }
+     ],
+     "aciertos": 1
+    }
+   }
+  },
+  {
+   "cluster": 2,
+   "nombre": "Ocasionales recientes con notas altas",
+   "tamano": 156,
+   "evaluables": 88,
+   "mediana": 7.5,
+   "media": 7.1,
+   "casos": {
+    "tipico": {
+     "usuario": 495,
+     "n_prueba": 52,
+     "eventos": [
+      {
+       "movie_id": 58559,
+       "titulo": "Dark Knight, The (2008)",
+       "estimada": 4.8073,
+       "real": 5.0
+      },
+      {
+       "movie_id": 55820,
+       "titulo": "No Country for Old Men (2007)",
+       "estimada": 4.6794,
+       "real": 2.0
+      },
+      {
+       "movie_id": 4995,
+       "titulo": "Beautiful Mind, A (2001)",
+       "estimada": 4.6662,
+       "real": 5.0
+      },
+      {
+       "movie_id": 48516,
+       "titulo": "Departed, The (2006)",
+       "estimada": 4.6642,
+       "real": 5.0
+      },
+      {
+       "movie_id": 54503,
+       "titulo": "Superbad (2007)",
+       "estimada": 4.6367,
+       "real": 5.0
+      },
+      {
+       "movie_id": 3911,
+       "titulo": "Best in Show (2000)",
+       "estimada": 4.6108,
+       "real": 5.0
+      },
+      {
+       "movie_id": 1172,
+       "titulo": "Cinema Paradiso (Nuovo cinema Paradiso) (1989)",
+       "estimada": 4.5442,
+       "real": 5.0
+      },
+      {
+       "movie_id": 4034,
+       "titulo": "Traffic (2000)",
+       "estimada": 4.4125,
+       "real": 2.5
+      },
+      {
+       "movie_id": 112290,
+       "titulo": "Boyhood (2014)",
+       "estimada": 4.4103,
+       "real": 4.5
+      },
+      {
+       "movie_id": 33166,
+       "titulo": "Crash (2004)",
+       "estimada": 4.4089,
+       "real": 3.0
+      }
+     ],
+     "aciertos": 7
+    },
+    "peor": {
+     "usuario": 47,
+     "n_prueba": 33,
+     "eventos": [
+      {
+       "movie_id": 140174,
+       "titulo": "Room (2015)",
+       "estimada": 3.5962,
+       "real": 2.5
+      },
+      {
+       "movie_id": 33166,
+       "titulo": "Crash (2004)",
+       "estimada": 3.5807,
+       "real": 4.5
+      },
+      {
+       "movie_id": 5989,
+       "titulo": "Catch Me If You Can (2002)",
+       "estimada": 3.5244,
+       "real": 2.0
+      },
+      {
+       "movie_id": 163645,
+       "titulo": "Hacksaw Ridge (2016)",
+       "estimada": 3.4511,
+       "real": 3.0
+      },
+      {
+       "movie_id": 1259,
+       "titulo": "Stand by Me (1986)",
+       "estimada": 3.4157,
+       "real": 3.0
+      },
+      {
+       "movie_id": 30707,
+       "titulo": "Million Dollar Baby (2004)",
+       "estimada": 3.4036,
+       "real": 4.0
+      },
+      {
+       "movie_id": 96588,
+       "titulo": "Pitch Perfect (2012)",
+       "estimada": 3.3701,
+       "real": 1.5
+      },
+      {
+       "movie_id": 8958,
+       "titulo": "Ray (2004)",
+       "estimada": 3.3579,
+       "real": 3.5
+      },
+      {
+       "movie_id": 111921,
+       "titulo": "The Fault in Our Stars (2014)",
+       "estimada": 3.3341,
+       "real": 3.5
+      },
+      {
+       "movie_id": 2671,
+       "titulo": "Notting Hill (1999)",
+       "estimada": 3.2996,
+       "real": 2.0
+      }
+     ],
+     "aciertos": 2
+    }
+   }
+  },
+  {
+   "cluster": 3,
+   "nombre": "Etiquetadores",
+   "tamano": 17,
+   "evaluables": 15,
+   "mediana": 8.0,
+   "media": 7.93,
+   "casos": {
+    "tipico": {
+     "usuario": 474,
+     "n_prueba": 416,
+     "eventos": [
+      {
+       "movie_id": 1178,
+       "titulo": "Paths of Glory (1957)",
+       "estimada": 4.3883,
+       "real": 3.5
+      },
+      {
+       "movie_id": 1197,
+       "titulo": "Princess Bride, The (1987)",
+       "estimada": 4.3574,
+       "real": 4.5
+      },
+      {
+       "movie_id": 720,
+       "titulo": "Wallace & Gromit: The Best of Aardman Animation (1996)",
+       "estimada": 4.2412,
+       "real": 4.0
+      },
+      {
+       "movie_id": 1245,
+       "titulo": "Miller's Crossing (1990)",
+       "estimada": 4.1715,
+       "real": 3.0
+      },
+      {
+       "movie_id": 1246,
+       "titulo": "Dead Poets Society (1989)",
+       "estimada": 4.1637,
+       "real": 4.5
+      },
+      {
+       "movie_id": 5618,
+       "titulo": "Spirited Away (Sen to Chihiro no kamikakushi) (2001)",
+       "estimada": 4.1317,
+       "real": 4.5
+      },
+      {
+       "movie_id": 2571,
+       "titulo": "Matrix, The (1999)",
+       "estimada": 4.1296,
+       "real": 4.5
+      },
+      {
+       "movie_id": 8874,
+       "titulo": "Shaun of the Dead (2004)",
+       "estimada": 4.1282,
+       "real": 4.0
+      },
+      {
+       "movie_id": 5690,
+       "titulo": "Grave of the Fireflies (Hotaru no haka) (1988)",
+       "estimada": 4.1177,
+       "real": 4.5
+      },
+      {
+       "movie_id": 260,
+       "titulo": "Star Wars: Episode IV - A New Hope (1977)",
+       "estimada": 4.1157,
+       "real": 4.0
+      }
+     ],
+     "aciertos": 8
+    },
+    "peor": {
+     "usuario": 567,
+     "n_prueba": 71,
+     "eventos": [
+      {
+       "movie_id": 8874,
+       "titulo": "Shaun of the Dead (2004)",
+       "estimada": 3.4302,
+       "real": 2.5
+      },
+      {
+       "movie_id": 1219,
+       "titulo": "Psycho (1960)",
+       "estimada": 3.2652,
+       "real": 2.5
+      },
+      {
+       "movie_id": 308,
+       "titulo": "Three Colors: White (Trzy kolory: Bialy) (1994)",
+       "estimada": 3.1913,
+       "real": 2.5
+      },
+      {
+       "movie_id": 108932,
+       "titulo": "The Lego Movie (2014)",
+       "estimada": 2.9063,
+       "real": 4.5
+      },
+      {
+       "movie_id": 148626,
+       "titulo": "Big Short, The (2015)",
+       "estimada": 2.904,
+       "real": 3.0
+      },
+      {
+       "movie_id": 1198,
+       "titulo": "Raiders of the Lost Ark (Indiana Jones and the Raiders of the Lost Ark) (1981)",
+       "estimada": 2.8926,
+       "real": 2.5
+      },
+      {
+       "movie_id": 50,
+       "titulo": "Usual Suspects, The (1995)",
+       "estimada": 2.887,
+       "real": 1.0
+      },
+      {
+       "movie_id": 30810,
+       "titulo": "Life Aquatic with Steve Zissou, The (2004)",
+       "estimada": 2.802,
+       "real": 4.0
+      },
+      {
+       "movie_id": 105504,
+       "titulo": "Captain Phillips (2013)",
+       "estimada": 2.7518,
+       "real": 3.0
+      },
+      {
+       "movie_id": 164179,
+       "titulo": "Arrival (2016)",
+       "estimada": 2.7418,
+       "real": 4.0
+      }
+     ],
+     "aciertos": 3
+    }
+   }
+  }
+ ]
+}
+</script>
+<script>
+  'use strict';
+  const datos = JSON.parse(document.getElementById('replay-data').textContent);
+  const $ = id => document.getElementById(id);
+  const nota = new Intl.NumberFormat('es', {minimumFractionDigits: 1, maximumFractionDigits: 2});
+  const pct = new Intl.NumberFormat('es', {style: 'percent', minimumFractionDigits: 2, maximumFractionDigits: 2});
+  const med = new Intl.NumberFormat('es', {maximumFractionDigits: 1});   // 7 o 7,5
+  const entero = new Intl.NumberFormat('es-ES', {useGrouping: true});
+  const colores = {bombilla: '#ffc857', menta: '#8de0c3', linea: '#3d3062', tenue: '#bdb3d1'};
+  const K = datos.k;
+  const aciertosDe = filas => filas.filter(f => f.real >= datos.relevante).length;
+
+  // cada caso (perfil + típico/peor) guarda su avance y su último aviso
+  const avance = new Map(), avisos = new Map();
+  let perfil = datos.perfiles[0], tipo = 'tipico', velocidad = 1, reloj = null;
+  const caso = () => perfil.casos[tipo];
+  const clave = () => `${perfil.cluster}-${tipo}`;
+
+  function revelar() {
+    const hechos = avance.get(clave()) ?? 0;
+    const actual = caso().eventos[hechos];
+    if (!actual) return;
+    avance.set(clave(), hechos + 1);
+    const error = Math.abs(actual.real - actual.estimada);
+    let aviso = {texto: '', clase: ''};   // sin evento, el aviso anterior se borra
+    if (hechos + 1 === K) {
+      parar();
+      const n = aciertosDe(caso().eventos);
+      aviso = {texto: `Top-10 completo: ${n} ${n === 1 ? 'acierto' : 'aciertos'} de ${K}. La mediana de su perfil es ${med.format(perfil.mediana)} de ${K}.`, clase: ''};
+    } else if (error >= 1) {
+      aviso = {texto: `${actual.titulo}: el modelo estimó ${nota.format(actual.estimada)}★ y la nota real fue ${nota.format(actual.real)}★ (diferencia de ${nota.format(error)}).`, clase: 'error'};
+    } else if (hechos + 1 === 3 && aciertosDe(caso().eventos.slice(0, 3)) === 3) {
+      aviso = {texto: 'Las tres primeras recomendaciones tuvieron 4 estrellas o más.', clase: 'bien'};
+    }
+    avisos.set(clave(), aviso);
+    dibujar();
+  }
+  function parar() { clearInterval(reloj); reloj = null; }
+  function arrancar() { reloj = setInterval(revelar, 1480 / velocidad); dibujar(); }
+
+  for (const p of datos.perfiles) {
+    const b = document.createElement('button');
+    const s = document.createElement('small');
+    b.textContent = p.nombre;
+    s.textContent = `${entero.format(p.tamano)} usuarios · mediana ${med.format(p.mediana)}/10 en ${p.evaluables} evaluables`;
+    b.append(s);
+    b.dataset.cluster = p.cluster;
+    b.addEventListener('click', () => { parar(); perfil = p; dibujar(); });
+    $('perfiles').append(b);
+  }
+  for (const [id, valor] of [['caso-tipico', 'tipico'], ['caso-peor', 'peor']]) {
+    $(id).addEventListener('click', () => { parar(); tipo = valor; dibujar(); });
+  }
+  $('reproducir').addEventListener('click', () => { if (reloj === null) arrancar(); else { parar(); dibujar(); } });
+  $('paso').addEventListener('click', revelar);
+  $('reiniciar').addEventListener('click', () => { parar(); avance.set(clave(), 0); avisos.delete(clave()); dibujar(); });
+  for (const [id, valor] of [['vel-1', 1], ['vel-2', 2]]) {
+    $(id).addEventListener('click', () => {
+      const andando = reloj !== null;
+      parar(); velocidad = valor;
+      if (andando) arrancar(); else dibujar();
+    });
+  }
+
+  function grafico(canvas, series, min, max, marcas) {
+    const {width, height} = canvas.getBoundingClientRect();
+    const r = window.devicePixelRatio || 1;
+    canvas.width = width * r; canvas.height = height * r;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(r, r);
+    const izq = 32, der = width - 13, arriba = 14, abajo = height - 27;
+    const y = v => abajo - (abajo - arriba) * (v - min) / (max - min);
+    const x = i => izq + (der - izq) * i / (K - 1);
+    ctx.font = '12px system-ui';
+    ctx.textAlign = 'right';
+    for (const m of marcas) {
+      ctx.fillStyle = colores.tenue;
+      ctx.fillText(String(m).replace('.', ','), izq - 6, y(m) + 4);
+      ctx.beginPath(); ctx.moveTo(izq, y(m)); ctx.lineTo(der, y(m));
+      ctx.strokeStyle = colores.linea; ctx.lineWidth = 1; ctx.stroke();
+    }
+    ctx.textAlign = 'center';
+    for (let i = 0; i < K; i++) ctx.fillText(i + 1, x(i), abajo + 20);
+    for (const {valores, color} of series) {
+      ctx.beginPath();
+      valores.forEach((v, i) => (i ? ctx.lineTo(x(i), y(v)) : ctx.moveTo(x(i), y(v))));
+      ctx.strokeStyle = color; ctx.lineWidth = 2; ctx.stroke();
+      for (const [i, v] of valores.entries()) {
+        ctx.beginPath(); ctx.arc(x(i), y(v), 3.4, 0, Math.PI * 2);
+        ctx.fillStyle = color; ctx.fill();
+      }
+    }
+  }
+  function graficos(filas) {
+    const acumulados = filas.map((_, i) => aciertosDe(filas.slice(0, i + 1)));
+    grafico($('g-notas'), [
+      {valores: filas.map(f => f.estimada), color: colores.bombilla},
+      {valores: filas.map(f => f.real), color: colores.menta},
+    ], 0.5, 5, [1, 2, 3, 4, 5]);
+    grafico($('g-aciertos'), [{valores: acumulados, color: colores.menta}], 0, K, [0, 2, 4, 6, 8, 10]);
+  }
+
+  function dibujar() {
+    const c = caso();
+    const hechos = avance.get(clave()) ?? 0;
+    const filas = c.eventos.slice(0, hechos);
+    const completo = hechos === K;
+    const visible = hechos ? filas.at(-1) : c.eventos[0];
+    for (const b of $('perfiles').children) b.setAttribute('aria-pressed', Number(b.dataset.cluster) === perfil.cluster);
+    $('caso-tipico').setAttribute('aria-pressed', tipo === 'tipico');
+    $('caso-peor').setAttribute('aria-pressed', tipo === 'peor');
+    $('activo').textContent = `Usuario ${c.usuario} · ${perfil.nombre} · ${tipo === 'tipico' ? 'caso típico' : 'peor caso'}`;
+    $('estado').textContent = `${hechos} de ${K} notas reveladas · elegidas entre sus ${c.n_prueba} películas con nota reservada`;
+    $('progreso').value = hechos;
+    $('aciertos').textContent = `${aciertosDe(filas)}/${hechos}`;
+    $('mae').textContent = hechos ? `${nota.format(filas.reduce((s, f) => s + Math.abs(f.real - f.estimada), 0) / hechos)}★` : '–';
+    $('mediana').textContent = `${med.format(perfil.mediana)}/10`;
+    $('evento-parte').textContent = hechos ? `Última nota revelada · ${hechos}/${K}` : 'Primera recomendación';
+    $('pelicula').textContent = visible.titulo;
+    $('estimada').textContent = `${nota.format(visible.estimada)}★`;
+    $('real').textContent = hechos ? `${nota.format(visible.real)}★` : 'por revelar';
+    const aviso = avisos.get(clave()) ?? {texto: '', clase: ''};
+    $('aviso').textContent = aviso.texto;
+    $('aviso').className = aviso.clase;
+    $('reproducir').textContent = reloj === null ? 'Reproducir' : 'Pausar';
+    $('reproducir').disabled = completo;
+    $('paso').disabled = completo || reloj !== null;
+    $('vel-1').setAttribute('aria-pressed', velocidad === 1);
+    $('vel-2').setAttribute('aria-pressed', velocidad === 2);
+    $('filas').replaceChildren(...filas.map((f, i) => {
+      const tr = document.createElement('tr');
+      for (const v of [i + 1, f.titulo, `${nota.format(f.estimada)}★`, `${nota.format(f.real)}★`]) {
+        const td = document.createElement('td'); td.textContent = v; tr.append(td);
+      }
+      return tr;
+    }));
+    graficos(filas);
+  }
+
+  $('global').textContent = pct.format(datos.p10_global);
+  $('global-txt').textContent = `Precisión@10 en los ${datos.usuarios_evaluados} usuarios evaluados`;
+  $('fuente').textContent = `${datos.dataset} · ${entero.format(datos.calificaciones)} calificaciones · prueba aleatoria de ${entero.format(datos.prueba)} notas (semilla ${datos.semilla}) · modelo de ${datos.factores} factores · ${datos.commit}. Los perfiles de K-Means se calcularon con el historial completo y aquí sirven de etiqueta.`;
+  $('regla').textContent = 'Cómo se eligen los usuarios: entre los que tienen al menos 10 notas reservadas, el caso típico es el de aciertos más cercanos a la mediana de su perfil y el peor caso el de menos aciertos (si empatan, el que tiene más notas reservadas).';
+  window.addEventListener('resize', () => graficos(caso().eventos.slice(0, avance.get(clave()) ?? 0)));
+  dibujar();
+</script>
+</body>
+</html>

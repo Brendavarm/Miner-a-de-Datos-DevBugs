@@ -46,6 +46,8 @@ La web y la evaluación usan listas de 10, pero no eligen entre las mismas pelí
 
 La primera vez crea `.venv`, instala `requirements.txt` (unos minutos), te pide un usuario y una contraseña para la web, entrena el modelo y abre `http://localhost:5000` en el navegador. Las siguientes veces arranca directamente. El usuario se guarda solo en tu equipo, en `web/credenciales.toml`, que no se sube a git; para cambiarlo, borra ese archivo y vuelve a ejecutar el script. Para cerrar la web, pulsa Ctrl+C en la ventana del script.
 
+**Perfiles en directo** (`/ensayo`, enlace «En directo» del menú): para cada perfil de K-Means muestra un usuario típico y el peor caso, y revela una a una las diez películas de prueba que el modelo puso primero, con su nota real. Es la Precision@10 vista usuario por usuario; los usuarios se eligen con una regla fija (mediana y mínimo de aciertos de cada perfil). Guion para la defensa: [guion_perfiles_en_directo.md](WRANGLER/06_presentacion/guion_perfiles_en_directo.md). Los datos van incrustados en `web/static/ensayo.html`; si se vuelve a entrenar o a ejecutar el cuaderno K-Means, se regeneran con `python web/generar_ensayo.py`.
+
 Las pruebas se ejecutan con `python web/test_app.py`.
 
 Los pósters vienen de Wikipedia (IMDb id → Wikidata → imagen del artículo). Sus enlaces están en `web/posters.json`, generado con `python web/obtener_posters.py`; las películas sin póster muestran una portada con su título.

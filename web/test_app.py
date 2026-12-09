@@ -27,6 +27,20 @@ def probar(tmp):
     assert c.get('/').status_code == 200
     assert all({'id', 'titulo', 'poster'} <= t.keys() for t in p['ticker'])
 
+    # Perfiles en directo: página pública con los datos incrustados por generar_ensayo.py
+    import json, re
+    html = c.get('/ensayo').get_data(as_text=True)
+    e = json.loads(re.search(r'id="replay-data">(.*?)</script>', html, re.S).group(1))
+    assert e['factores'] == p['modelo']['factores'] and len(e['perfiles']) == 4
+    assert abs(e['p10_global'] * 100 - p['modelo']['p10_modelo']) <= 0.05   # misma Precision@10 que el panel
+    for perfil in e['perfiles']:
+        for caso in perfil['casos'].values():
+            ev = caso['eventos']
+            assert len(ev) == e['k'] and caso['aciertos'] == sum(x['real'] >= e['relevante'] for x in ev)
+            assert [x['estimada'] for x in ev] == sorted((x['estimada'] for x in ev), reverse=True)
+        assert abs(perfil['casos']['tipico']['aciertos'] - perfil['mediana']) <= 0.5
+        assert perfil['casos']['peor']['aciertos'] <= perfil['casos']['tipico']['aciertos']
+
     # presentación de una película (pública), sin salir a internet
     llamadas = []
     original = web.buscar_sinopsis

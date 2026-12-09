@@ -215,6 +215,12 @@ def inicio():
     return send_from_directory(app.static_folder, 'index.html')
 
 
+@app.get('/ensayo')
+def ensayo():
+    # Perfiles en directo: página autónoma con los datos incrustados (los genera web/generar_ensayo.py)
+    return send_from_directory(app.static_folder, 'ensayo.html')
+
+
 @app.get('/api/publico')
 def publico():
     return jsonify(PUBLICO)
