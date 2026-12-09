@@ -166,7 +166,7 @@
       <h2 id="cart-titulo">Tu cartelera</h2>
 
       <div class="bloqueo" id="bloqueo">
-        <p>Inicia sesión y elige una persona del dataset. El modelo revisa las más de 9.000 películas que no ha calificado y te muestra las doce que más le gustarían.</p>
+        <p>Inicia sesión y elige una persona del dataset. El modelo revisa las más de 9.000 películas que no ha calificado y te muestra las diez que más le gustarían (el mismo Top-10 que se evalúa en el proyecto).</p>
         <button class="btn btn-primario btn-grande" type="button" data-abrir-login>Iniciar sesión</button>
       </div>
 
@@ -203,7 +203,7 @@
   <dialog class="dialogo" id="dlg-login" aria-labelledby="login-titulo">
     <form id="form-login" novalidate>
       <h2 id="login-titulo">Iniciar sesión</h2>
-      <p class="dialogo-texto">Usa las credenciales de <code>CREDENCIALES.md</code>.</p>
+      <p class="dialogo-texto">Usa el usuario y la contraseña que creaste al ejecutar <code>iniciar.bat</code> o <code>iniciar.sh</code> (se guardan en <code>web/credenciales.toml</code>).</p>
       <div class="campo">
         <label for="in-usuario">Usuario</label>
         <input id="in-usuario" name="usuario" autocomplete="username" required>

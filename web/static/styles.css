@@ -290,7 +290,8 @@ details.tabla summary:hover { color: var(--luz); }
 
 /* ── Entradas de cine: el elemento protagonista ──────── */
 .entradas {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  /* como mucho 2 columnas: el Top-10 queda en 5 filas completas, igual que los rankings */
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, max(340px, 34%)), 1fr));
   gap: 22px; list-style: none; padding: 0; margin: 18px 0 0;
 }
 .entrada {
