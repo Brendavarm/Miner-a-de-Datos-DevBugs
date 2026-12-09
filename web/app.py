@@ -29,7 +29,7 @@ DATOS = RAIZ / 'anexo_ml-latest-small' / 'ml-latest-small'
 RESULTADOS = RAIZ / 'WRANGLER' / '04_modelado' / 'resultados'
 CREDENCIALES = Path(__file__).parent / 'credenciales.toml'
 MIN_RATINGS_RECOMENDABLE = 10  # con menos votos la predicción de una película es poco fiable
-N_RECS = 10  # el mismo Top-10 que se evalúa en 03c_antes_despues.py
+N_RECS = 10  # mismo tamaño de lista que la Precision@10 de 03c_antes_despues.py
 
 
 # ── Carga de datos ───────────────────────────────────────────
@@ -126,8 +126,12 @@ def construir_publico():
 
 
 # ── Modelo de recomendación ──────────────────────────────────
-if not (RESULTADOS / 'modelo_mf.npz').exists():
-    print('Entrenando el modelo del proyecto (una sola vez)...', flush=True)
+# Se entrena si falta el modelo o si es más viejo que los scripts o los datos
+# (por ejemplo, tras un git pull que cambia la configuración del modelo).
+_modelo = RESULTADOS / 'modelo_mf.npz'
+_fuentes = [*(RAIZ / 'WRANGLER/04_modelado/scripts').glob('*.py'), DATOS / 'ratings.csv']
+if not _modelo.exists() or _modelo.stat().st_mtime < max(f.stat().st_mtime for f in _fuentes):
+    print('Entrenando el modelo del proyecto (falta o está desactualizado)...', flush=True)
     subprocess.run([sys.executable, str(RAIZ / 'WRANGLER/04_modelado/scripts/00_entrenar_todo.py')], check=True)
 mf = np.load(RESULTADOS / 'modelo_mf.npz', allow_pickle=True)
 P, Q, bu, bi, mu = mf['P'], mf['Q'], mf['bu'], mf['bi'], float(mf['mu'])

@@ -35,7 +35,9 @@ El entrenamiento genera el modelo y las métricas en `WRANGLER/04_modelado/resul
 
 ### Web: Cartelera MovieLens
 
-`web/` es una web en Flask. Su parte pública muestra las cifras del dataset ml-latest-small y las métricas del recomendador. Después de iniciar sesión, recomienda 10 películas a la persona del dataset que elijas (el mismo Top-10 que se evalúa en `03c_antes_despues.py`), con el modelo de factorización matricial de `WRANGLER/04_modelado` (si no está entrenado, la web lo entrena al arrancar).
+`web/` es una web en Flask. Su parte pública muestra las cifras del dataset ml-latest-small y las métricas del recomendador. Después de iniciar sesión, recomienda 10 películas a la persona del dataset que elijas, con el modelo de factorización matricial de `WRANGLER/04_modelado`. Si el modelo falta o es más viejo que los scripts de entrenamiento o los datos (por ejemplo, después de un `git pull`), la web lo vuelve a entrenar al arrancar.
+
+La web y la evaluación usan listas de 10, pero no eligen entre las mismas películas. La web elige entre las que la persona **todavía no calificó** (con al menos 10 notas en el dataset). La Precision@10 de `03c_antes_despues.py` (68,15 % frente a 64,68 % de la popularidad, en 389 usuarios) ordena solo las películas que cada usuario **sí calificó y se reservaron para la prueba**, porque solo en esas se conoce su nota real.
 
 **Para arrancarla basta con un script** (solo necesitas Python 3.12 o superior instalado):
 
