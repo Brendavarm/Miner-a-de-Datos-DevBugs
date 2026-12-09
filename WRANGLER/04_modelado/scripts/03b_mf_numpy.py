@@ -20,7 +20,7 @@ Uso: ./.venv/bin/python 04_modelado/scripts/03b_mf_numpy.py
 # --- funciona desde cualquier carpeta: se situa en la raiz del proyecto ---
 import os
 os.chdir(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-import numpy as np, pandas as pd, json, time
+import numpy as np, pandas as pd, json, time, hashlib
 
 # Valores por defecto. Se pueden cambiar al vuelo, por ejemplo:
 #   ./.venv/bin/python 04_modelado/scripts/03b_mf_numpy.py --k 128 --reg 0.02
@@ -30,11 +30,11 @@ def _arg(nombre, defecto, tipo=float):
     return tipo(sys.argv[sys.argv.index(etq)+1]) if etq in sys.argv else defecto
 
 SEED   = _arg("seed",   42,    int)
-K      = _arg("k",      80,    int)     # nº de factores latentes (optimizado de 64 a 80)
+K      = _arg("k",      64,    int)     # nº de factores latentes (elegido por validación, ver LEEME.txt)
 LR     = _arg("lr",     0.010)          # tasa de aprendizaje
 # Valores iniciales del modelo. La epoca se selecciona con validacion.
-REG    = _arg("reg",    0.040)          # regularizacion ajustada para mayor capacidad
-EPOCHS = _arg("epochs", 50,    int)     # margen ampliado para convergencia
+REG    = _arg("reg",    0.045)          # regularizacion
+EPOCHS = _arg("epochs", 45,    int)     # tope; la parada temprana corta antes
 BATCH  = _arg("batch",  4096,  int)
 PACIENCIA = 6   # epocas sin mejorar antes de parar
 VALIDACION = 0.10   # parte del train que se aparta para decidir cuando parar
@@ -56,6 +56,8 @@ tr, te = idx[:cut], idx[cut:]
 # ---- validacion: el ultimo 10% del train (ya esta barajado) ----
 cut_val = int(len(tr)*(1-VALIDACION))
 aj, va = tr[:cut_val], tr[cut_val:]
+# ajuste, validacion y prueba no comparten filas
+assert not (set(aj) & set(va)) and not (set(tr) & set(te)) and len(tr) + len(te) == len(df)
 print(f"usuarios={nU}  peliculas={nI}  train={len(tr):,} (ajuste={len(aj):,} + validacion={len(va):,})"
       f"  test={len(te):,}")
 
@@ -124,6 +126,11 @@ np.savez("04_modelado/resultados/modelo_mf.npz", P=P, Q=Q, bu=bu, bi=bi, mu=mu,
          users=np.asarray(uc.cat.categories), items=np.asarray(ic.cat.categories))
 json.dump({"rmse":rmse,"mae":mae,"mejor_epoca":mejor_ep,"k":K,"lr":LR,"reg":REG,"epochs":EPOCHS,
            "seed":SEED,"rmse_validacion":rmse_val,"mae_validacion":mae_val,
+           # protocolo: con esto se comprueba que otra corrida usa los mismos datos y el mismo corte
+           "dataset":"MovieLens ml-latest-small",
+           "sha256_ratings":hashlib.sha256(open("../anexo_ml-latest-small/ml-latest-small/ratings.csv","rb").read()).hexdigest(),
+           "particion":{"tipo":"aleatoria por registros","semilla":SEED,"filas":len(df),
+                        "ajuste":len(aj),"validacion":len(va),"train":len(tr),"test":len(te)},
            "historial":hist,   # (epoca, RMSE, MAE) sobre la VALIDACION, no sobre el test
            "generado": __import__("datetime").datetime.now().isoformat(timespec="seconds")},
           open("04_modelado/resultados/mf_numpy.json","w"), indent=2)
