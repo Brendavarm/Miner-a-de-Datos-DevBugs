@@ -23,6 +23,6 @@ anexo_ml-latest-small/output/
 anexo_ml-latest-small/output_arbol_decision/
 anexo_ml-latest-small/output_kmeans/
 
-# Credenciales locales de la web (ver CREDENCIALES.md)
+# Credenciales locales de la web (las crea iniciar.py)
 web/credenciales.toml
 CREDENCIALES.md
