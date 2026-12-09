@@ -29,7 +29,7 @@ DATOS = RAIZ / 'anexo_ml-latest-small' / 'ml-latest-small'
 RESULTADOS = RAIZ / 'WRANGLER' / '04_modelado' / 'resultados'
 CREDENCIALES = Path(__file__).parent / 'credenciales.toml'
 MIN_RATINGS_RECOMENDABLE = 10  # con menos votos la predicción de una película es poco fiable
-N_RECS = 12
+N_RECS = 10  # el mismo Top-10 que se evalúa en 03c_antes_despues.py
 
 
 # ── Carga de datos ───────────────────────────────────────────
@@ -294,7 +294,7 @@ def login():
         return jsonify(error=f'Demasiados intentos fallidos. Vuelve a intentarlo en {espera} s.'), 429
     if not clave_valida(usuario, clave):
         FALLOS.append(ahora)
-        return jsonify(error='El usuario o la contraseña no coinciden. Revisa CREDENCIALES.md.'), 401
+        return jsonify(error='El usuario o la contraseña no coinciden. Si no lo recuerdas, borra web/credenciales.toml y vuelve a ejecutar iniciar.bat o iniciar.sh.'), 401
     session['usuario'] = usuario
     return jsonify(usuario=usuario)
 
