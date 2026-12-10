@@ -1,3 +1,33 @@
-PENDIENTE - Aqui va 03_modelo.py y las metricas de cada modelo entrenado.
-Ver 03_preparacion_datos/NOTA_PARA_EL_MODELADOR.md antes de empezar.
-Objetivo: RMSE <= 0,90 en test (referencia SVD medida: 0,873).
+04 MODELADO — RECOMENDADOR CON MOVIELENS ML-LATEST-SMALL
+
+Desde la raíz del repositorio:
+    python WRANGLER/04_modelado/scripts/00_entrenar_todo.py
+
+  03a_baselines.py ......... modelos de referencia
+  03b_mf_numpy.py .......... factorización matricial y evaluación en prueba
+  03c_antes_despues.py ..... Precision@10 frente a popularidad
+
+Los scripts generan los resultados en 04_modelado/resultados/.
+resultados.html lee las nuevas métricas mediante un servidor HTTP local.
+escalera_baselines.html explica la escalera de modelos de referencia con ml-latest-small.
+
+CONFIGURACIÓN DEL MODELO: k=64 (decisión del 09/12/2026)
+
+El PR #4 subió el modelo a k=80, reg=0,040 y 50 épocas. Se comparó con la
+configuración anterior usando el mismo protocolo (semilla 42, misma partición):
+
+  configuración               RMSE validación   RMSE prueba   Precision@10
+  k=64, reg=0,045 (vigente)        0,8578          0,8478        68,15 %
+  k=80, reg=0,040                  0,8597          0,8502        68,30 %
+
+La configuración se elige con la validación, no con la prueba. En validación
+k=80 tiene más error, así que se vuelve a k=64. La prueba se mira una sola vez,
+al final, y también da mejor RMSE con k=64.
+
+Para repetir la comparación:
+    python WRANGLER/04_modelado/scripts/03b_mf_numpy.py --k 80 --reg 0.040 --epochs 50
+y después volver a correr 00_entrenar_todo.py para dejar el modelo vigente.
+
+mf_numpy.json registra el protocolo de cada corrida: huella sha256 de
+ratings.csv, semilla y tamaño de ajuste, validación y prueba
+(72.601 / 8.067 / 20.168 filas).

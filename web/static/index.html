@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cartelera MovieLens</title>
+  <meta name="description" content="Las cifras del dataset MovieLens y recomendaciones de películas con el modelo del proyecto DevBugs.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231a1330'/%3E%3Ctext x='16' y='23' font-family='Arial Narrow,sans-serif' font-weight='900' font-size='19' text-anchor='middle' fill='%23ffc857'%3EML%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://upload.wikimedia.org">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <header class="barra">
+    <a class="marca" href="#arriba" aria-label="Cartelera MovieLens, ir al inicio">
+      <span class="marca-ml">MovieLens</span><span class="marca-sub">cartelera</span>
+    </a>
+    <nav aria-label="Secciones">
+      <ul>
+        <li><a href="#cifras">Cifras</a></li>
+        <li><a href="#calificaciones">Notas</a></li>
+        <li><a href="#generos">Géneros</a></li>
+        <li><a href="#peliculas">Películas</a></li>
+        <li><a href="#comunidad">Comunidad</a></li>
+        <li><a href="#modelo">Modelo</a></li>
+        <li><a href="/ensayo">En directo</a></li>
+        <li><a href="#cartelera">Tu cartelera</a></li>
+      </ul>
+    </nav>
+    <div class="cuenta" id="cuenta">
+      <button class="btn btn-primario" type="button" data-abrir-login>Iniciar sesión</button>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="hero" id="arriba" aria-labelledby="hero-titulo">
+      <div class="hero-texto">
+        <h1 id="hero-titulo">¿Qué vemos<br>esta noche?</h1>
+        <p class="hero-sub" id="hero-sub">Explora las calificaciones reales de MovieLens y deja que el modelo del proyecto arme una cartelera a medida para cualquier persona del dataset.</p>
+        <div class="hero-acciones">
+          <a class="btn btn-primario btn-grande" href="#cartelera">Ver recomendaciones</a>
+          <a class="btn btn-secundario btn-grande" href="#cifras">Explorar los datos</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="tira" id="tira-envoltura" aria-labelledby="tira-titulo">
+      <h2 class="sr" id="tira-titulo">Las 24 películas más calificadas</h2>
+      <div class="tira-ventana" id="tira-ventana">
+        <ul class="tira-pista" id="tira"></ul>
+      </div>
+      <div class="tira-barra">
+        <p>Elige un póster para ver su presentación.</p>
+        <div class="tira-controles">
+          <button class="tira-btn" type="button" id="tira-ant" aria-label="Mover la cinta hacia atrás">&#8249;</button>
+          <button class="tira-btn tira-pausa" type="button" id="tira-pausa" aria-pressed="false">Pausar</button>
+          <button class="tira-btn" type="button" id="tira-sig" aria-label="Mover la cinta hacia delante">&#8250;</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="seccion" id="cifras" aria-labelledby="cifras-titulo">
+      <h2 id="cifras-titulo">El dataset en cifras</h2>
+      <p class="intro" id="cifras-intro">Cargando las cifras…</p>
+      <dl class="cifras" id="cifras-lista" aria-busy="true"></dl>
+    </section>
+
+    <section class="seccion" id="calificaciones" aria-labelledby="cal-titulo">
+      <h2 id="cal-titulo">Cómo califica la gente</h2>
+      <p class="intro">Cada calificación va de media estrella a cinco estrellas. Pasa el cursor por las barras para ver los valores exactos.</p>
+      <div class="rejilla-2">
+        <figure class="panel">
+          <figcaption><h3>Reparto de las notas</h3><p id="nota-moda"></p></figcaption>
+          <div class="lienzo"><canvas id="g-notas" role="img" aria-label="Número de calificaciones por nota, de 0,5 a 5 estrellas"></canvas></div>
+          <div data-tabla="g-notas"></div>
+        </figure>
+        <figure class="panel">
+          <figcaption><h3>Calificaciones por año</h3><p>Año en que se registró cada calificación en la web.</p></figcaption>
+          <div class="lienzo"><canvas id="g-anios" role="img" aria-label="Número de calificaciones registradas cada año entre 1996 y 2018"></canvas></div>
+          <div data-tabla="g-anios"></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="seccion" id="generos" aria-labelledby="gen-titulo">
+      <h2 id="gen-titulo">Géneros y décadas</h2>
+      <p class="intro">Una película puede tener varios géneros, por eso la suma supera el total de películas.</p>
+      <div class="rejilla-gen">
+        <figure class="panel">
+          <figcaption>
+            <h3 id="gen-sub">Películas por género</h3>
+            <div class="segmentado" role="radiogroup" aria-label="Medida del gráfico de géneros">
+              <button type="button" role="radio" aria-checked="true" data-medida="peliculas">Películas</button>
+              <button type="button" role="radio" aria-checked="false" data-medida="ratings">Calificaciones</button>
+              <button type="button" role="radio" aria-checked="false" data-medida="media">Nota media</button>
+            </div>
+          </figcaption>
+          <div class="lienzo lienzo-alto"><canvas id="g-generos" role="img" aria-label="Géneros ordenados según la medida elegida"></canvas></div>
+          <div data-tabla="g-generos"></div>
+        </figure>
+        <figure class="panel">
+          <figcaption><h3>Películas por década de estreno</h3><p>Según el año que aparece en el título.</p></figcaption>
+          <div class="lienzo lienzo-alto"><canvas id="g-decadas" role="img" aria-label="Número de películas por década de estreno"></canvas></div>
+          <div data-tabla="g-decadas"></div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="seccion" id="peliculas" aria-labelledby="pel-titulo">
+      <h2 id="pel-titulo">Las películas que más pesan</h2>
+      <div class="pestanas" role="tablist" aria-label="Ranking de películas">
+        <button type="button" role="tab" id="tab-vistas" aria-controls="panel-vistas" aria-selected="true">Más calificadas</button>
+        <button type="button" role="tab" id="tab-valoradas" aria-controls="panel-valoradas" aria-selected="false" tabindex="-1">Mejor valoradas</button>
+      </div>
+      <div class="panel-ranking" role="tabpanel" id="panel-vistas" aria-labelledby="tab-vistas">
+        <p class="nota-ranking">Las diez películas con más calificaciones.</p>
+        <ol class="ranking" id="lista-vistas"></ol>
+      </div>
+      <div class="panel-ranking" role="tabpanel" id="panel-valoradas" aria-labelledby="tab-valoradas" hidden>
+        <p class="nota-ranking">Media bayesiana entre las películas con 50 calificaciones o más: así una película con tres votos de 5 estrellas no gana sola.</p>
+        <ol class="ranking" id="lista-valoradas"></ol>
+      </div>
+    </section>
+
+    <section class="seccion" id="comunidad" aria-labelledby="com-titulo">
+      <h2 id="com-titulo">Quién califica y cómo etiqueta</h2>
+      <p class="intro" id="com-intro"></p>
+      <div class="rejilla-2">
+        <figure class="panel">
+          <figcaption><h3>Personas según cuánto califican</h3><p>Número de calificaciones por persona.</p></figcaption>
+          <div class="lienzo"><canvas id="g-act-usuarios" role="img" aria-label="Personas agrupadas por número de calificaciones"></canvas></div>
+          <div data-tabla="g-act-usuarios"></div>
+        </figure>
+        <figure class="panel">
+          <figcaption><h3>Películas según cuántas notas reciben</h3><p>La mayoría del catálogo tiene muy pocas.</p></figcaption>
+          <div class="lienzo"><canvas id="g-act-peliculas" role="img" aria-label="Películas agrupadas por número de calificaciones recibidas"></canvas></div>
+          <div data-tabla="g-act-peliculas"></div>
+        </figure>
+      </div>
+      <div class="panel panel-tags">
+        <h3>Las 30 etiquetas más usadas</h3>
+        <p>El tamaño indica cuántas veces se usó cada etiqueta.</p>
+        <ul class="nube" id="nube"></ul>
+      </div>
+    </section>
+
+    <section class="seccion" id="modelo" aria-labelledby="mod-titulo">
+      <h2 id="mod-titulo">Cómo acierta el recomendador</h2>
+      <p class="intro" id="mod-intro"></p>
+      <div class="rejilla-gen">
+        <figure class="panel">
+          <figcaption><h3>Error de predicción (RMSE)</h3><p>Cuántas estrellas se equivoca de media cada modelo. Menos es mejor.</p></figcaption>
+          <div class="lienzo"><canvas id="g-modelo" role="img" aria-label="RMSE de cada modelo, de la media global a la factorización matricial"></canvas></div>
+          <div data-tabla="g-modelo"></div>
+        </figure>
+        <div class="panel panel-p10" id="p10"></div>
+      </div>
+      <p class="intro"><a class="btn" href="/ensayo">Verlo usuario por usuario: Perfiles en directo →</a></p>
+    </section>
+
+    <section class="seccion cartelera" id="cartelera" aria-labelledby="cart-titulo">
+      <h2 id="cart-titulo">Tu cartelera</h2>
+
+      <div class="bloqueo" id="bloqueo">
+        <p>Inicia sesión y elige una persona del dataset. El modelo revisa las más de 9.000 películas que no ha calificado y te muestra las diez que más le gustarían.</p>
+        <button class="btn btn-primario btn-grande" type="button" data-abrir-login>Iniciar sesión</button>
+      </div>
+
+      <div id="privado" hidden>
+        <form class="controles" id="form-usuario">
+          <div class="campo">
+            <label for="sel-usuario">Persona del dataset</label>
+            <select id="sel-usuario"></select>
+          </div>
+          <button class="btn btn-secundario" type="button" id="btn-azar">Elegir al azar</button>
+          <div class="campo">
+            <label for="sel-genero">Solo el género</label>
+            <select id="sel-genero"><option value="">Todos los géneros</option></select>
+          </div>
+        </form>
+
+        <div class="perfil" id="perfil" aria-live="polite"></div>
+        <p class="estado" id="estado" role="status"></p>
+        <ul class="entradas" id="entradas" aria-label="Películas recomendadas"></ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="pie">
+    <p>Datos: MovieLens ml-latest-small, de GroupLens Research (Universidad de Minnesota). F. Maxwell Harper y Joseph A. Konstan, 2015, <cite>The MovieLens Datasets: History and Context</cite>, ACM TiiS 5(4).</p>
+    <p>Modelo: factorización matricial del proyecto DevBugs, Minería de Datos, Universidad Franz Tamayo.</p>
+    <p>Pósters: imágenes de Wikipedia, propiedad de sus estudios y distribuidoras; se muestran con fines educativos.</p>
+  </footer>
+
+  <dialog class="dialogo dialogo-peli" id="dlg-peli" aria-labelledby="peli-titulo">
+    <div class="peli" id="peli-contenido"></div>
+  </dialog>
+
+  <dialog class="dialogo" id="dlg-login" aria-labelledby="login-titulo">
+    <form id="form-login" novalidate>
+      <h2 id="login-titulo">Iniciar sesión</h2>
+      <p class="dialogo-texto">Usa el usuario y la contraseña que creaste al ejecutar <code>iniciar.bat</code> o <code>iniciar.sh</code> (se guardan en <code>web/credenciales.toml</code>).</p>
+      <div class="campo">
+        <label for="in-usuario">Usuario</label>
+        <input id="in-usuario" name="usuario" autocomplete="username" required>
+      </div>
+      <div class="campo">
+        <label for="in-clave">Contraseña</label>
+        <input id="in-clave" name="clave" type="password" autocomplete="current-password" required>
+      </div>
+      <p class="error" id="login-error" role="alert"></p>
+      <div class="dialogo-acciones">
+        <button class="btn btn-secundario" type="button" id="btn-cancelar">Cancelar</button>
+        <button class="btn btn-primario" type="submit" id="btn-entrar">Entrar</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

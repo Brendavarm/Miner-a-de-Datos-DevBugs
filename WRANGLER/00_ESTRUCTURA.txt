@@ -1,19 +1,18 @@
-================================================================================
-ESTRUCTURA DEL PROYECTO
-Sistema de recomendacion de peliculas por filtrado colaborativo
-Dataset: MovieLens 1M (1.000.209 calificaciones / 6.040 usuarios / 3.706 peliculas)
-================================================================================
+ESTRUCTURA DEL PROYECTO: MOVIELENS ML-LATEST-SMALL (100.836 CALIFICACIONES)
 
-Las carpetas siguen las fases de CRISP-DM y estan numeradas en el orden en que
-se ejecuta el proyecto. El numero delante hace que se ordenen solas, tanto en el
-explorador como en Google Drive.
+Todo el proyecto usa los datos de anexo_ml-latest-small/ml-latest-small/.
+El recomendador se ejecuta con 04_modelado/scripts/00_entrenar_todo.py desde
+la raíz del repositorio. Las métricas se consultan en 04_modelado/resultados.html.
 
+Carpetas de WRANGLER:
+  01_comprension_negocio/  objetivo, tipo de tarea y métrica principal
+  02_comprension_datos/    pendientes de la comprensión de datos
+  03_preparacion_datos/    nota sobre los datos que usa el modelado
+  04_modelado/             recomendador, scripts y panel de resultados
+  05_evaluacion/           pendiente
+  06_presentacion/         guía de estudio y material para exponer
+  07_regresion_logistica/  clasificación «Me gusta» con regresión logística
+  08_arbol_decision/       clasificación «Me gusta» con árbol de decisión
 
-  01_comprension_negocio/     FASE 1 y 2 - Objetivo y tipo de tarea   [HECHO]
-      3_1_objetivo_del_negocio.txt ......... objetivo, problema en numeros,
-                                             criterios de exito CN-1 a CN-4
-      3_2_tipo_de_tarea.txt ................ por que es regresion y no otra cosa
-      3_3_variable_y_metrica_principal.txt . VARIABLE A OPTIMIZAR (rating) y
-                                             METRICA PRINCIPAL (RMSE, formula)
-      graficos/ ............................ imagenes de apoyo del punto 3.2
-      scripts/ ............................. generar_3_2.py
+Hasta el commit 856ab7ad el proyecto usaba MovieLens 1M.
+Ese historial queda en git; los archivos actuales ya no dependen de 1M.

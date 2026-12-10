@@ -188,7 +188,7 @@ footer code{font-family:var(--mono)}
 
   <header>
     <div>
-      <div class="kick">Minería de Datos I  MovieLens 1M  Fase 4  Modelado</div>
+      <div class="kick">Minería de Datos I  MovieLens ml-latest-small  Fase 4  Modelado</div>
       <h1>Resultados del entrenamiento</h1>
     </div>
     <div class="run" id="run"></div>
@@ -221,7 +221,7 @@ footer code{font-family:var(--mono)}
     <div class="two">
       <div class="card">
         <h2>Curva de entrenamiento</h2>
-        <p class="sub">Error sobre el conjunto de prueba en cada época. Pasa el ratón por encima para ver los valores.</p>
+        <p class="sub">Error sobre la validación (10% del entrenamiento) en cada época: con ella se elige dónde parar. El test se mide una sola vez, al final. Pasa el ratón por encima para ver los valores.</p>
         <div class="plot" id="plot">
           <svg id="curva" viewBox="0 0 780 340" role="img"
                aria-label="Curva de error por época: baja hasta el mínimo y después vuelve a subir"></svg>
