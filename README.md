@@ -50,7 +50,7 @@ La primera vez crea `.venv`, instala `requirements.txt` (unos minutos), te pide 
 
 **Explorar MovieLens** (`/ensayo/explorar`, enlazado desde «Perfiles en directo»): cobertura del dataset, las notas de prueba de cualquiera de los 610 usuarios (estimada y real) y un buscador de las 9.742 películas.
 
-**Mapa de estrenos** (`/simulador`, enlazado desde «Perfiles en directo»): simulación de boca a boca inspirada en *Plague Inc.* Cada usuario de MovieLens es un bot: si la película le gusta (nota real o estimada por el modelo, 4★ o más), se la recomienda a otros. Avanza sola y termina cuando el interés pasa tres días por debajo del 10 % de su máximo; con `/simulador?auto` encadena películas sin tocar nada. Las ciudades y las reglas del contagio son supuestos (están en `web/static/contagio-modelo.js`), así que no predice público real. Mapa: Natural Earth.
+**Mapa de estrenos** (`/simulador`, enlazado desde «Perfiles en directo»): simulación de boca a boca inspirada en *Plague Inc.* Cada usuario de MovieLens es un bot: si la película le gusta (nota real o estimada por el modelo, 4★ o más), se la recomienda a otros. Avanza sola y termina cuando el interés pasa tres días por debajo del 10 % de su máximo; con `/simulador?auto` encadena películas sin tocar nada. El mapa tiene 24 ciudades; en nueve películas, la taquilla real de su estreno en cada país (`web/static/contagio-taquilla.json`, con sus fuentes) decide dónde es más fácil convencer. El reparto de usuarios por ciudad y las reglas del contagio son supuestos (están en `web/static/contagio-modelo.js`), así que no predice público real. Mapa: Natural Earth.
 
 Las pruebas se ejecutan con `python web/test_app.py`.
 

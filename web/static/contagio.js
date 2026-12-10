@@ -8,12 +8,15 @@ const pc = v => `${n1.format(100 * v)} %`;
 const estilo = getComputedStyle(document.documentElement);
 const COLOR = ['--e0', '--e1', '--e2', '--e3'].map(v => estilo.getPropertyValue(v).trim());
 const MS_POR_DIA = 600, SIGUIENTE_EN = 8;
-const SUGERIDAS = [[2571, 'The Matrix'], [1, 'Toy Story'], [1721, 'Titanic'], [1562, 'Batman & Robin']];
-const RONDA = [2571, 1562, 1, 1721, 318, 4306, 480, 208];  // para «Al terminar, otra película»
+const PRIMERA = 2571;
+const PAISES = {US: 'EE. UU. y Canadá', MX: 'México', CO: 'Colombia', BO: 'Bolivia', BR: 'Brasil', AR: 'Argentina',
+  GB: 'R. Unido e Irlanda', FR: 'Francia', ES: 'España', DE: 'Alemania', IT: 'Italia', SE: 'Suecia', TR: 'Turquía', RU: 'Rusia',
+  EG: 'Egipto', NG: 'Nigeria', ZA: 'Sudáfrica', IN: 'India', TH: 'Tailandia', CN: 'China', KR: 'Corea del Sur',
+  JP: 'Japón', AU: 'Australia'};
 const quieto = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let perfiles = null, peli = null, sim = null, tierra = [];
-let semilla = 42, velocidad = 1, reloj = null, cuenta = null, eventos = [], vuelos = [], cuadro = 0, maximoAvisado = 0, pedido = 0;
+let perfiles = null, taquilla = [], peli = null, sim = null, tierra = [];
+let semilla = 42, velocidad = 1, reloj = null, cuenta = null, eventos = [], vuelos = [], cuadro = 0, maximoAvisado = 0, pedido = 0, llegadas = 1;
 
 function nodo(etiqueta, texto, clase) {
   const e = document.createElement(etiqueta);
@@ -23,7 +26,7 @@ function nodo(etiqueta, texto, clase) {
 }
 
 // ── mapa ────────────────────────────────────────────────────
-const fx = lon => (lon + 180) / 360, fy = lat => (85 - lat) / 145;
+const fx = lon => (lon + 180) / 360, fy = lat => (80 - lat) / 138;
 function lienzo(canvas) {
   const {width, height} = canvas.getBoundingClientRect(), r = window.devicePixelRatio || 1;
   const W = Math.max(1, Math.round(width * r)), H = Math.max(1, Math.round(height * r));
@@ -50,7 +53,7 @@ function dibujarTierra() {
 }
 // los bots de cada ciudad, en espiral alrededor de su punto
 const escala = ancho => Math.max(.42, Math.min(1.25, ancho / 1000));
-const espiral = k => ({r: 2.5 * Math.sqrt(k + .5), a: k * 2.399963});
+const espiral = k => ({r: 2.6 * Math.sqrt(k + .5), a: k * 2.399963});
 function dibujarBots(ahora = performance.now()) {
   const {ctx, width, height} = lienzo($('mapa-bots'));
   const e = escala(width);
@@ -83,7 +86,7 @@ function dibujarBots(ahora = performance.now()) {
         bots.forEach((bot, k) => {
           if (sim.estado[bot] !== capa) return;
           const {r, a} = espiral(k), px = x + r * e * Math.cos(a), py = y + r * e * Math.sin(a);
-          const radio = (capa === SIN_VER ? 1.5 : 1.9) * e;
+          const radio = (capa === SIN_VER ? 1.5 : 2) * e;
           ctx.moveTo(px + radio, py);
           ctx.arc(px, py, radio, 0, Math.PI * 2);
         });
@@ -102,20 +105,31 @@ const etiquetas = CIUDADES.map((ciudad, c) => {
   const b = nodo('button', undefined, 'ciudad');
   b.style.setProperty('--x', `${100 * fx(ciudad.lon)}%`);
   b.style.setProperty('--y', `${100 * fy(ciudad.lat)}%`);
-  b.append(ciudad.nombre, nodo('span', '0 %'));
+  b.append(ciudad.nombre);
   b.addEventListener('click', () => promocionar(c));
   $('ciudades').append(b);
   return b;
 });
 function colocarEtiquetas() {
   const ancho = $('mapa').clientWidth, e = escala(ancho);
+  const hueco = espiral(25).r * e + 3;
+  const sitio = {der: [`${hueco}px`, '-50%'], izq: [`calc(-100% - ${hueco}px)`, '-50%'], arr: ['-50%', `calc(-100% - ${hueco}px)`], aba: ['-50%', `${hueco}px`]};
   CIUDADES.forEach((ciudad, c) => {
-    const hueco = espiral(ciudad.bots).r * e + 7;
-    const izq = ciudad.lado === 'izq' && fx(ciudad.lon) * ancho - hueco > etiquetas[c].offsetWidth;  // si no cabe, a la derecha
-    etiquetas[c].dataset.lado = izq ? 'izq' : 'der';
-    etiquetas[c].style.setProperty('--dx', izq ? `calc(-100% - ${hueco}px)` : `${hueco}px`);
+    const x = fx(ciudad.lon) * ancho, largo = etiquetas[c].offsetWidth + hueco;
+    const lado = ciudad.lado === 'izq' && x < largo ? 'der' : ciudad.lado === 'der' && ancho - x < largo ? 'izq' : ciudad.lado;  // que quepa
+    const [dx, dy] = sitio[lado];
+    etiquetas[c].style.setProperty('--dx', dx);
+    etiquetas[c].style.setProperty('--dy', dy);
   });
 }
+// también se puede pulsar sobre los puntos de una ciudad
+$('mapa').addEventListener('click', ev => {
+  if (ev.target.closest('button')) return;
+  const {left, top, width, height} = $('mapa').getBoundingClientRect();
+  const lejos = c => Math.hypot(fx(CIUDADES[c].lon) * width - ev.clientX + left, fy(CIUDADES[c].lat) * height - ev.clientY + top);
+  const c = CIUDADES.map((_, i) => i).sort((a, b) => lejos(a) - lejos(b))[0];
+  if (lejos(c) < 20) promocionar(c);
+});
 
 // ── gráficas ────────────────────────────────────────────────
 function escalon(v) {  // separación entre líneas para que quepan como mucho cinco
@@ -213,6 +227,34 @@ function pintarPerfiles() {
   });
 }
 
+// ── taquilla real ───────────────────────────────────────────
+function pintarBoom() {
+  const boom = taquilla.find(t => t.id === peli.id);
+  const orden = Object.entries(boom?.paises ?? {}).sort((a, b) => b[1].boom - a[1].boom);
+  const mejores = orden.slice(0, 3).map(([pais]) => pais);
+  CIUDADES.forEach((ciudad, c) => etiquetas[c].classList.toggle('arrasa', mejores.includes(ciudad.pais)));
+  colocarEtiquetas();
+  const entradas = boom?.unidad === 'entradas';
+  $('boom-unidad').textContent = !boom ? 'De esta película no hay datos por país: todas las ciudades parten igual.'
+    : entradas ? 'En su estreno: entradas vendidas por cada 100 habitantes.' : 'En su estreno: dólares recaudados por habitante.';
+  $('boom').replaceChildren(...orden.slice(0, 7).map(([pais, {boom: v}]) => {
+    const fila = nodo('div', undefined, 'fila-boom'), barra = nodo('i');
+    barra.style.width = `${100 * v / orden[0][1].boom}%`;
+    fila.append(nodo('span', PAISES[pais]), barra, nodo('b', entradas ? n2.format(v) : v.toLocaleString('es-BO', {minimumFractionDigits: 2, maximumFractionDigits: 2})));
+    return fila;
+  }));
+  $('boom-fuentes').replaceChildren();
+  if (!boom) return;
+  if (boom.nota) $('boom-fuentes').append(`${boom.nota} `);
+  $('boom-fuentes').append('Fuentes: ');
+  boom.fuentes.forEach(({t, u}, i) => {
+    const a = nodo('a', t);
+    a.href = u;
+    $('boom-fuentes').append(i ? ', ' : '', a);
+  });
+  $('boom-fuentes').append('.');
+}
+
 // ── registro y panel ────────────────────────────────────────
 function anotar(tipo, texto, dia = sim.dia) {
   eventos.unshift({tipo, texto, dia});
@@ -226,7 +268,7 @@ function anotar(tipo, texto, dia = sim.dia) {
 function contar(lista) {
   for (const ev of lista) {
     const ciudad = CIUDADES[ev.ciudad]?.nombre;
-    if (ev.tipo === 'ciudad') anotar('ciudad', `Llega a ${ciudad}.`);
+    if (ev.tipo === 'ciudad') anotar('ciudad', `Llega a ${ciudad} (${++llegadas} de ${CIUDADES.length}).`);
     if (ev.tipo === 'viral') anotar('viral', `Se vuelve viral en ${ciudad} durante ${REGLAS.viral.dias} días.`);
     if (ev.tipo === 'rivales') anotar('rivales', 'Otros estrenos empiezan a quitarle público.');
     if (ev.tipo === 'promo') anotar('promo', `${ev.quien === 'piloto' ? 'El piloto automático promociona' : 'Promocionas'} la película en ${ciudad}.`);
@@ -252,9 +294,8 @@ function panel() {
     ? 'El piloto las usa cuando el interés cae. También puedes gastarlas tú: pulsa una ciudad.' : 'Pulsa una ciudad para usar una.';
   CIUDADES.forEach((ciudad, c) => {
     const parte = sim.vistasCiudad[c] / sim.vecinos[c].length;
-    etiquetas[c].lastChild.textContent = `${Math.round(100 * parte)} % la vio`;
     etiquetas[c].disabled = Boolean(sim.fin) || sim.promos === 0 || parte === 1;
-    etiquetas[c].title = etiquetas[c].disabled ? '' : `Promocionar en ${ciudad.nombre}: ${REGLAS.invitados} invitados`;
+    etiquetas[c].title = `${ciudad.nombre}: la vio el ${Math.round(100 * parte)} %` + (etiquetas[c].disabled ? '' : `. Pulsa para invitar a ${REGLAS.invitados}`);
   });
 }
 function pintar() {
@@ -327,7 +368,7 @@ function terminar() {
 }
 function contarSiguiente() {
   let quedan = SIGUIENTE_EN;
-  const otra = RONDA[(RONDA.indexOf(peli.id) + 1) % RONDA.length];
+  const otra = taquilla[(taquilla.findIndex(t => t.id === peli.id) + 1) % taquilla.length].id;
   const decir = () => { $('final-cuenta').textContent = `Otra película en ${quedan} s`; };
   decir();
   cuenta = setInterval(() => {
@@ -342,10 +383,13 @@ function preparar(empezar = false) {
   vuelos = [];
   eventos = [];
   maximoAvisado = 0;
+  llegadas = 1;
   $('final').hidden = true;
   $('marcha').hidden = false;
-  sim = crear({notas: peli.notas, actividad: peli.actividad, semilla, piloto: $('piloto').checked});
-  anotar('estreno', `Estreno en ${CIUDADES[0].nombre} con ${REGLAS.estreno} invitados.`);
+  const boom = taquilla.find(t => t.id === peli.id) ?? null;
+  const origen = boom?.origen ?? CIUDADES[0].id;
+  sim = crear({notas: peli.notas, actividad: peli.actividad, boom, semilla, origen, piloto: $('piloto').checked});
+  anotar('estreno', `Estreno en ${CIUDADES.find(c => c.id === origen).nombre} con ${REGLAS.estreno} invitados.`);
   $('erre').textContent = `R ${n2.format(sim.r)}`;
   $('erre-texto').textContent = sim.r >= 1.05 ? 'Cada espectador convence a más de uno: se propaga.'
     : sim.r > .95 ? 'Cada espectador convence a uno: puede pasar cualquier cosa.' : 'Cada espectador convence a menos de uno: se apaga.';
@@ -375,17 +419,11 @@ async function elegir(id, empezar = false) {
   $('poster').hidden = !peli.poster;
   if (peli.poster) { $('poster').src = peli.poster; $('poster').alt = `Póster de ${nombre}`; }
   for (const b of $('sugeridas').children) b.setAttribute('aria-pressed', Number(b.dataset.id) === peli.id);
+  pintarBoom();
   preparar(empezar);
 }
 
 // ── controles ───────────────────────────────────────────────
-for (const [id, nombre] of SUGERIDAS) {
-  const b = nodo('button', nombre);
-  b.dataset.id = id;
-  b.setAttribute('aria-pressed', 'false');
-  b.addEventListener('click', () => elegir(id));
-  $('sugeridas').append(b);
-}
 const halladas = new Map();
 let espera = null;
 async function buscar(texto) {
@@ -435,6 +473,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && si
 
 $('supuestos').replaceChildren(...[
   'La ciudad de cada bot: MovieLens no dice de dónde es cada usuario, así que se sortea.',
+  'Entradas en EE. UU., Japón y Australia: la mayoría se estiman con la recaudación y el precio medio de la época.',
+  'Donde más arrasó, convencer es hasta el doble de fácil; donde menos, menos de la mitad. Sin dato, como la media.',
   `Quien la acaba de ver conversa con ${REGLAS.contactos.toLocaleString('es-BO')} bots al día (más quien más películas calificó), y la mitad de las veces convence; cada ${REGLAS.vidaMedia} días habla la mitad.`,
   `El ${100 * REGLAS.viaje} % de las conversaciones es con otra ciudad (las líneas del mapa).`,
   `A veces se vuelve viral en una ciudad, al azar, y allí se habla más de ella durante ${REGLAS.viral.dias} días.`,
@@ -449,5 +489,13 @@ colocarEtiquetas();
 fetch('/static/contagio-mapa.json').then(r => r.json()).then(d => { tierra = d; dibujarTierra(); }).catch(() => {});
 perfiles = await (await fetch('/static/contagio-perfiles.json')).json();
 armarPerfiles();
-await elegir(SUGERIDAS[0][0], solo);
+taquilla = await (await fetch('/static/contagio-taquilla.json')).json();
+for (const {id, nombre} of taquilla) {
+  const b = nodo('button', nombre);
+  b.dataset.id = id;
+  b.setAttribute('aria-pressed', 'false');
+  b.addEventListener('click', () => elegir(id));
+  $('sugeridas').append(b);
+}
+await elegir(PRIMERA, solo);
 document.fonts.ready.then(() => graficar());

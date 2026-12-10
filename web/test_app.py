@@ -54,6 +54,10 @@ def probar(tmp):
     usuarios = sorted(web.ratings.userId.unique())
     assert all(peli['notas'][usuarios.index(u)] == v for u, v in real.items()) and len(real) == peli['reales']
 
+    for t in json.loads(c.get('/static/contagio-taquilla.json').get_data(as_text=True)):
+        assert c.get(f"/api/simulador/{t['id']}").status_code == 200, t['nombre']
+        assert t['unidad'] in ('entradas', 'dolares') and t['fuentes'] and all(p['total'] > 0 and p['boom'] >= 0 for p in t['paises'].values())
+
     # Explorador: las mismas notas de prueba, para los 610 usuarios
     assert c.get('/ensayo/explorar').status_code == 200
     assert c.get('/api/ensayo/usuarios/9999').status_code == 404
