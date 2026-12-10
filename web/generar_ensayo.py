@@ -32,6 +32,7 @@ DATOS = RAIZ / 'anexo_ml-latest-small' / 'ml-latest-small'
 RESULTADOS = RAIZ / 'WRANGLER' / '04_modelado' / 'resultados'
 CLUSTERS = RAIZ / 'anexo_ml-latest-small' / 'output_kmeans' / 'usuarios_clusters.csv'
 PAGINA = Path(__file__).parent / 'static' / 'ensayo.html'
+POSTERS = Path(__file__).parent / 'posters.json'
 
 TOP_K = 10
 RELEVANTE = 4.0
@@ -55,6 +56,7 @@ def generar():
 
     ratings = pd.read_csv(DATOS / 'ratings.csv')
     titulos = pd.read_csv(DATOS / 'movies.csv').set_index('movieId')
+    posters = json.loads(POSTERS.read_text(encoding='utf-8')) if POSTERS.exists() else {}
     grupo = pd.read_csv(CLUSTERS).set_index('userId')['Cluster']
     tamanos = grupo.value_counts().to_dict()
     if {k: n for k, (_, n) in PERFILES.items()} != tamanos:
@@ -86,12 +88,20 @@ def generar():
         u = pos_u[int(uid)]
         estimada = np.clip(mu + bu[u] + bi[ii] + Q[ii] @ P[u], 0.5, 5.0)
         top = np.argsort(-estimada)[:TOP_K]
+        eventos = []
+        for j in top:
+            mid = int(filas['movieId'].iloc[j])
+            pelicula = titulos.loc[mid]
+            generos = pelicula['genres']
+            eventos.append({
+                'movie_id': mid, 'titulo': str(pelicula['title']),
+                'estimada': round(float(estimada[j]), 4), 'real': float(filas['rating'].iloc[j]),
+                'poster': posters.get(str(mid)),
+                'generos': [] if generos == '(no genres listed)' else generos.split('|'),
+            })
         tops[int(uid)] = {
             'n_prueba': len(filas),
-            'eventos': [{'movie_id': int(filas['movieId'].iloc[j]),
-                         'titulo': str(titulos.loc[int(filas['movieId'].iloc[j]), 'title']),
-                         'estimada': round(float(estimada[j]), 4),
-                         'real': float(filas['rating'].iloc[j])} for j in top],
+            'eventos': eventos,
         }
         tops[int(uid)]['aciertos'] = sum(e['real'] >= RELEVANTE for e in tops[int(uid)]['eventos'])
 
