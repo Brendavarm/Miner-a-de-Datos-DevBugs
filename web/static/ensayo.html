@@ -72,7 +72,14 @@
   #activo { margin: 5px 0 13px; }
   .controles { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 16px; }
   .controles .principal { border-color: var(--ambar); color: #2a1911; background: var(--ambar); min-width: 110px; }
-  .controles .grupo { margin-left: auto; }
+  .controles .velocidad { margin-left: auto; }
+  .revelar { gap: 0; }
+  .revelar button { border-radius: 0; margin-left: -1px; }
+  .revelar button:first-child { border-radius: 9px 0 0 9px; margin-left: 0; }
+  .revelar button:last-child { border-radius: 0 9px 9px 0; }
+  .revelar button:hover:not(:disabled), .revelar button:focus-visible { position: relative; z-index: 1; }
+  #pantalla-leyenda { margin-left: auto; font: 500 .75rem var(--cuerpo); color: var(--suave); }
+  #pantalla-leyenda b { color: #ffd487; font-weight: 500; }
   .linea { list-style: none; display: grid; grid-template-columns: repeat(10,minmax(0,1fr)); gap: 5px; margin: 5px 0 10px; padding: 0; }
   .linea li { min-height: 29px; display: grid; place-items: center; border: 1px solid var(--borde); border-radius: 5px;
     background: #160f29; color: var(--suave); font-variant-numeric: tabular-nums; font-size: .75rem; }
@@ -91,6 +98,17 @@
   .poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .22s ease; }
   .poster img[data-cargada="true"] { opacity: 1; }
   .poster:has(img[data-cargada="true"]) > .icono { visibility: hidden; }
+  .evento[hidden], .tanda[hidden] { display: none; }
+  .tanda { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; }
+  .tanda.pocas { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+  .tanda .poster { border-width: 2px; border-color: #8b4e60; max-height: 98px; margin-inline: auto; }
+  .tanda .sin-poster { padding: 5px; font-size: .66rem; line-height: 1.15; text-align: center; color: var(--texto); }
+  .tanda.pocas .poster { max-height: 128px; }
+  .tanda li[data-resultado="acierto"] .poster { border-color: var(--menta); }
+  .tanda strong:not([hidden]) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 6px; font-size: .8rem; line-height: 1.2; text-align: center; }
+  .tanda p { margin-top: 3px; font-size: .75rem; color: #ffd487; text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tanda p b { color: #ffb2b9; }
+  .tanda li[data-resultado="acierto"] p b { color: var(--menta); }
   .datos-evento { min-width: 0; }
   #evento-parte { font-size: .77rem; color: var(--suave); }
   .evento h3 { font: 700 clamp(1.65rem,3vw,2.28rem)/.98 var(--titulos); overflow-wrap: anywhere; margin: 5px 0 9px; }
@@ -127,7 +145,7 @@
   footer { padding: 19px 0 26px; display: grid; gap: 5px; font-size: .76rem; }
   @media (max-width: 1050px) {
     .tablero { grid-template-columns: 1fr; }
-    .controles .grupo { margin-left: 0; }
+    .controles .velocidad { margin-left: 0; }
   }
   @media (max-width: 820px) {
     .perfiles { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -183,9 +201,13 @@
       <p id="activo"></p>
       <div class="controles" role="group" aria-label="Reproducción">
         <button id="reproducir" class="principal" data-icono="play"><span id="reproducir-texto">Reproducir</span></button>
-        <button id="paso" data-icono="paso">Revelar nota</button>
+        <div class="grupo revelar" role="group" aria-label="Revelar notas">
+          <button id="paso" data-icono="paso" aria-label="Revelar 1 nota">Revelar 1</button>
+          <button id="paso-3" aria-label="Revelar 3 notas">3</button>
+          <button id="paso-todas" aria-label="Revelar todas las notas">Todas</button>
+        </div>
         <button id="reiniciar" data-icono="reiniciar">Reiniciar</button>
-        <div class="grupo" role="group" aria-label="Velocidad">
+        <div class="grupo velocidad" role="group" aria-label="Velocidad">
           <button id="vel-1" aria-pressed="true" aria-label="Velocidad 1×">×1</button>
           <button id="vel-2" aria-pressed="false" aria-label="Velocidad 2×">×2</button>
         </div>
@@ -200,7 +222,7 @@
       </div>
     </section>
     <section class="panel pantalla" aria-labelledby="pantalla-titulo">
-      <h2 class="panel-titulo" id="pantalla-titulo" data-icono="pantalla">En pantalla</h2>
+      <h2 class="panel-titulo" id="pantalla-titulo" data-icono="pantalla">En pantalla <small id="pantalla-leyenda" hidden><b>estimada</b> → real</small></h2>
       <div class="evento" id="evento">
         <figure class="poster" data-icono="pelicula">
           <img id="poster" alt="">
@@ -215,6 +237,7 @@
           </div>
         </div>
       </div>
+      <ol class="tanda" id="tanda" aria-label="Notas reveladas juntas" hidden></ol>
       <p id="aviso" role="status"></p>
     </section>
   </div>
@@ -1353,6 +1376,7 @@ for (const elemento of document.querySelectorAll('[data-icono]')) {
 if (location.protocol === 'file:') $('foto-sala').src = 'ensayo-sala.webp';
 
 const avance = new Map();
+const inicioTanda = new Map();  // primera de las notas que se revelaron juntas en cada caso
 let perfil = datos.perfiles[0], tipo = 'tipico', velocidad = 1, reloj = null, peliculaEnPantalla = null;
 const movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)');
 const caso = () => perfil.casos[tipo];
@@ -1361,14 +1385,16 @@ const clave = () => `${perfil.cluster}-${tipo}`;
 function tituloVisible(titulo) {
   return titulo.replace(/^(.*?), (The|A|An)( \(\d{4}\))?$/, '$2 $1$3');
 }
-function revelar() {
+function revelar(cuantas = 1) {
   const hechos = avance.get(clave()) ?? 0;
   if (hechos === K) return;
-  avance.set(clave(), hechos + 1);
-  if (hechos + 1 === K) parar();
+  const total = Math.min(K, hechos + cuantas);
+  inicioTanda.set(clave(), cuantas === K ? 0 : hechos);  // «Todas» muestra el Top-10 entero
+  avance.set(clave(), total);
+  if (total === K) parar();
   dibujar();
   if (!movimientoReducido.matches) {
-    $('evento').animate([{opacity: .68, transform: 'translateY(4px)'}, {opacity: 1, transform: 'none'}],
+    $('evento').parentElement.querySelector('.evento:not([hidden]), .tanda:not([hidden])').animate([{opacity: .68, transform: 'translateY(4px)'}, {opacity: 1, transform: 'none'}],
       {duration: 240, easing: 'ease-out'});
   }
 }
@@ -1377,7 +1403,7 @@ function parar() {
   reloj = null;
 }
 function arrancar() {
-  reloj = setInterval(revelar, 1480 / velocidad);
+  reloj = setInterval(() => revelar(), 1480 / velocidad);
   dibujar();
 }
 
@@ -1413,7 +1439,9 @@ $('reproducir').addEventListener('click', () => {
   if (reloj === null) arrancar();
   else { parar(); dibujar(); }
 });
-$('paso').addEventListener('click', revelar);
+$('paso').addEventListener('click', () => revelar(1));
+$('paso-3').addEventListener('click', () => revelar(3));
+$('paso-todas').addEventListener('click', () => { parar(); revelar(K); });
 $('reiniciar').addEventListener('click', () => { parar(); avance.set(clave(), 0); dibujar(); });
 for (const [id, valor] of [['vel-1', 1], ['vel-2', 2]]) {
   $(id).addEventListener('click', () => {
@@ -1450,6 +1478,52 @@ function mostrarPoster(pelicula) {
   imagen.src = pelicula.poster;
 }
 
+function mostrarTanda(tanda) {
+  $('tanda').hidden = tanda.length < 2;
+  $('pantalla-leyenda').hidden = tanda.length < 2;
+  $('evento').hidden = tanda.length >= 2;
+  $('tanda').classList.toggle('pocas', tanda.length <= 3);
+  $('tanda').replaceChildren(...(tanda.length < 2 ? [] : tanda).map(fila => {
+    const li = document.createElement('li');
+    const marco = document.createElement('div');
+    const titulo = document.createElement('strong');
+    const notas = document.createElement('p');
+    const real = document.createElement('b');
+    li.dataset.resultado = fila.real >= datos.relevante ? 'acierto' : 'bajo';
+    li.title = tituloVisible(fila.titulo);
+    marco.className = 'poster';
+    const muchas = tanda.length > 3;
+    if (muchas && !fila.poster) {
+      marco.classList.add('sin-poster');
+      marco.textContent = tituloVisible(fila.titulo);
+    } else {
+      marco.append(icono('pelicula'));
+    }
+    if (fila.poster) {
+      const imagen = document.createElement('img');
+      imagen.alt = '';
+      imagen.onload = () => { imagen.dataset.cargada = 'true'; };
+      imagen.src = fila.poster;
+      marco.append(imagen);
+    }
+    titulo.textContent = tituloVisible(fila.titulo);
+    titulo.hidden = muchas;
+    real.textContent = `${nota.format(fila.real)}★`;
+    notas.setAttribute('aria-label', `${titulo.textContent}: estimada ${nota.format(fila.estimada)}, real ${nota.format(fila.real)}`);
+    notas.append(`${nota.format(fila.estimada)} → `, real);
+    li.append(marco, titulo, notas);
+    return li;
+  }));
+}
+function avisoTanda(tanda, desde) {
+  const desvio = f => Math.abs(f.real - f.estimada);
+  const mayor = tanda.reduce((a, b) => (desvio(b) > desvio(a) ? b : a));
+  const aciertos = aciertosDe(tanda);
+  return {
+    tipo: desvio(mayor) >= 1 ? 'error' : aciertos === tanda.length ? 'bien' : '',
+    texto: `Notas ${desde + 1} a ${desde + tanda.length}: ${aciertos} de ${tanda.length} con 4★ o más. Mayor desvío: ${tituloVisible(mayor.titulo)}, ${nota.format(desvio(mayor))}★.`,
+  };
+}
 function eventoDe(fila, i, filas) {
   const error = Math.abs(fila.real - fila.estimada);
   if (i + 1 === K) {
@@ -1463,10 +1537,11 @@ function eventoDe(fila, i, filas) {
   }
   return {tipo: '', icono: 'pelicula', texto: tituloVisible(fila.titulo)};
 }
-function registro(filas) {
+function registro(filas, desde) {
   const eventos = filas.map((fila, indice) => ({...eventoDe(fila, indice, filas), fila, indice}));
   const ultimo = eventos.at(-1);  // el aviso es de la película en pantalla; los anteriores quedan en el registro
-  const aviso = ultimo?.tipo ? ultimo : null;
+  const tanda = filas.slice(desde);
+  const aviso = tanda.length > 1 && filas.length < K ? avisoTanda(tanda, desde) : ultimo?.tipo ? ultimo : null;
   const texto = aviso?.texto ?? (ultimo ? '' : 'Revela una nota para comparar la predicción con la calificación real.');
   if ($('aviso').textContent !== texto) $('aviso').textContent = texto;
   $('aviso').className = aviso?.tipo ?? '';
@@ -1566,14 +1641,17 @@ function dibujar() {
   $('real').textContent = hechos ? `${nota.format(visible.real)}★` : 'por revelar';
   mostrarPoster(visible);
   precargarPosters();
-  registro(filas);
+  const desde = hechos ? inicioTanda.get(clave()) ?? 0 : 0;
+  mostrarTanda(filas.slice(desde));
+  registro(filas, desde);
   const boton = $('reproducir');
   const simbolo = andando ? 'pausa' : 'play';
   if (boton.dataset.icono !== simbolo) boton.firstChild.replaceWith(icono(simbolo));
   boton.dataset.icono = simbolo;
   $('reproducir-texto').textContent = andando ? 'Pausar' : 'Reproducir';
   boton.disabled = completo;
-  $('paso').disabled = completo || andando;
+  $('paso').disabled = $('paso-3').disabled = completo || andando;
+  $('paso-todas').disabled = completo;
   $('vel-1').setAttribute('aria-pressed', velocidad === 1);
   $('vel-2').setAttribute('aria-pressed', velocidad === 2);
   $('filas').replaceChildren(...filas.map((f, i) => {

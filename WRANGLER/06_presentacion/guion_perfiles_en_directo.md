@@ -32,9 +32,9 @@ cambiar y el script se detiene si algo no coincide con el entrenamiento.
 | Tiempo | Acción | Qué decir |
 |---|---|---|
 | 0 a 20 s | Cartelera: entrar y cambiar entre dos personas. | «Esta es la web que usa el modelo entrenado para recomendar diez películas que cada persona todavía no vio». |
-| 20 a 45 s | «En directo», perfil **Ocasionales inactivos**, caso típico (usuario 313). Pulsar **Revelar nota** cinco veces. | Tras la tercera: «las tres primeras tuvieron 4 estrellas o más». En la quinta, *Rocky*: «el modelo estimó 4,26 y la nota real fue 2: aquí se equivocó por más de dos estrellas». |
-| 45 a 65 s | Cambiar a **×2** y **Reproducir**. Termina en 7/10. | «Siete de diez, justo la mediana de su perfil. Es un usuario típico, no uno elegido por salir bien». |
-| 65 a 90 s | **Peor caso** del mismo perfil (usuario 361) y reproducir. Termina en 1/10. | «También mostramos dónde falla. Con este usuario el modelo ya era prudente: ninguna predicción pasó de 3,8 estrellas. En los 389 usuarios evaluados la precisión es 68,15 %». |
+| 20 a 45 s | «En directo», perfil **Ocasionales inactivos**, caso típico (usuario 313). En **Revelar**, pulsar **3** y después otra vez **3**. | Primer grupo: «las tres primeras tuvieron 4 estrellas o más». Segundo grupo, *Rocky*: «el modelo estimó 4,26 y la nota real fue 2: aquí se equivocó por más de dos estrellas». |
+| 45 a 65 s | Pulsar **Todas**: aparecen los diez pósters, verdes los aciertos. Termina en 7/10. | «Siete de diez, justo la mediana de su perfil. Es un usuario típico, no uno elegido por salir bien». |
+| 65 a 90 s | **Peor caso** del mismo perfil (usuario 361) y **Todas**. Termina en 1/10. | «También mostramos dónde falla. Con este usuario el modelo ya era prudente: ninguna predicción pasó de 3,8 estrellas. En los 389 usuarios evaluados la precisión es 68,15 %». |
 
 ## Mensaje de rigor (por si preguntan)
 
@@ -45,8 +45,8 @@ cambiar y el script se detiene si algo no coincide con el entrenamiento.
   porque solo en esas se conoce la nota real.
 - Los perfiles de K-Means se calcularon con el historial completo de cada usuario y aquí sirven solo
   de etiqueta para agrupar los casos.
-- Los avisos aparecen con reglas fijas: error de 1 estrella o más, tres primeros aciertos seguidos y
-  resumen al completar el Top-10. ×1 y ×2 solo cambian el ritmo, no el orden.
+- Los avisos aparecen con reglas fijas: error de 1 estrella o más, tres primeros aciertos seguidos,
+  resumen al revelar varias notas juntas y resumen al completar el Top-10. ×1 y ×2 solo cambian el ritmo, no el orden.
 
 ## Origen
 
