@@ -33,7 +33,6 @@
       <datalist id="opciones"></datalist>
       <button type="submit">Elegir</button>
     </form>
-    <div id="sugeridas" class="grupo" role="group" aria-label="Películas sugeridas"></div>
     <div class="grupo transporte" role="group" aria-label="Reproducción">
       <button id="jugar" class="principal" disabled>▶ Empezar</button>
       <button id="reiniciar" disabled>Reiniciar</button>
@@ -41,6 +40,7 @@
       <button class="vel" data-vel="2" aria-pressed="false">×2</button>
       <button class="vel" data-vel="4" aria-pressed="false">×4</button>
     </div>
+    <div id="sugeridas" class="grupo" role="group" aria-label="Películas con taquilla real"></div>
     <div class="grupo opciones">
       <label><input type="checkbox" id="piloto" checked> Piloto automático</label>
       <label><input type="checkbox" id="seguido"> Al terminar, otra película</label>
@@ -57,7 +57,7 @@
       </div>
       <div class="pie">
         <div class="leyenda">
-          <span class="e0">Sin verla</span><span class="e1">La recomienda</span><span class="e3">Le gustó, ya no habla de ella</span><span class="e2">La vio y no le gustó</span>
+          <span class="e0">Sin verla</span><span class="e1">La recomienda</span><span class="e3">Le gustó, ya no habla de ella</span><span class="e2">La vio y no le gustó</span><span class="estrella">★ Donde más arrasó de verdad</span>
         </div>
         <span class="nota">Geografía: <a href="https://www.naturalearthdata.com/downloads/110m-physical-vectors/">Natural Earth</a></span>
       </div>
@@ -103,6 +103,12 @@
       <p class="nota">Cuánto se habla de ella: 100 % sería que los 610 bots la acabaran de ver y la recomendaran.</p>
       <div class="lienzo"><canvas id="g-interes" role="img" aria-label="Interés por la película a lo largo de los días"></canvas><div id="globo" class="globo" hidden></div></div>
     </section>
+    <section class="panel" aria-labelledby="g4">
+      <h2 id="g4">Dónde arrasó de verdad <small>taquilla real</small></h2>
+      <p class="nota" id="boom-unidad"></p>
+      <div id="boom"></div>
+      <p class="nota" id="boom-fuentes"></p>
+    </section>
     <section class="panel" aria-labelledby="g2">
       <h2 id="g2">Quién la vio, por perfil <small>simulado</small></h2>
       <p class="nota">Los mismos colores del mapa. Los perfiles son los de K-Means.</p>
@@ -123,6 +129,7 @@
           <li>Cada bot es un usuario real de MovieLens, con su perfil de K-Means.</li>
           <li>A quién le gusta: su nota real si calificó la película; si no, la que estima el modelo del proyecto. Con 4★ o más, la recomienda.</li>
           <li>Cuánto habla de cine: según cuántas películas calificó.</li>
+          <li>Dónde arrasó: la taquilla de su estreno en cada país, en las nueve películas de los botones. Allí es más fácil que convenzan.</li>
         </ul>
       </div>
       <div>
