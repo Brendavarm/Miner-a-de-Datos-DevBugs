@@ -24,6 +24,9 @@ import numpy as np
 import pandas as pd
 from flask import Flask, jsonify, request, send_from_directory, session
 
+from contagio import registrar_contagio
+from explorador_ensayo import registrar_explorador
+
 RAIZ = Path(__file__).resolve().parent.parent
 DATOS = RAIZ / 'anexo_ml-latest-small' / 'ml-latest-small'
 RESULTADOS = RAIZ / 'WRANGLER' / '04_modelado' / 'resultados'
@@ -187,6 +190,22 @@ app.secret_key = secrets.token_hex(32)  # las sesiones se cierran al reiniciar e
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax')
 
 
+def estimar_todos(mid):  # la nota que el modelo da a una película para cada usuario, en el orden de u_idx
+    j = np.searchsorted(items, mid)
+    return np.clip(mu + bu + bi[j] + P @ Q[j], 0.5, 5.0)
+
+
+def predecir_prueba(uid, mids):
+    u = u_idx[uid]
+    ii = np.searchsorted(items, mids)
+    return np.clip(mu + bu[u] + bi[ii] + Q[ii] @ P[u], 0.5, 5.0)
+
+
+registrar_explorador(app, movies, ratings, json.loads((RESULTADOS / 'mf_numpy.json').read_text()),
+                     predecir_prueba, MIN_RATINGS_RECOMENDABLE, N_RECS, POSTERS)
+registrar_contagio(app, ratings, estimar_todos, ficha, u_idx)
+
+
 def clave_valida(usuario, clave):
     try:
         cfg = tomllib.loads(CREDENCIALES.read_text())['auth']
@@ -213,6 +232,22 @@ def requiere_sesion(f):
 @app.get('/')
 def inicio():
     return send_from_directory(app.static_folder, 'index.html')
+
+
+@app.get('/ensayo')
+def ensayo():
+    # Perfiles en directo: página autónoma con los datos incrustados (los genera web/generar_ensayo.py)
+    return send_from_directory(app.static_folder, 'ensayo.html')
+
+
+@app.get('/ensayo/explorar')
+def explorar_ensayo():
+    return send_from_directory(app.static_folder, 'explorador-ensayo.html')
+
+
+@app.get('/simulador')
+def simulador():
+    return send_from_directory(app.static_folder, 'contagio.html')
 
 
 @app.get('/api/publico')
