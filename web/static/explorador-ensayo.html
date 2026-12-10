@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explorar MovieLens · DevBugs</title>
+<link rel="stylesheet" href="/static/explorador-ensayo.css">
+<script type="module" src="/static/explorador-ensayo.js"></script>
+</head>
+<body>
+<main>
+  <nav aria-label="Demostraciones"><a href="/ensayo">← Perfiles en directo</a><a href="/">Cartelera MovieLens</a></nav>
+  <header>
+    <p class="origen">MovieLens ml-latest-small</p>
+    <h1>Explorar MovieLens</h1>
+    <p>Consulta cuántas personas calificaron cada título y qué notas se reservaron para evaluar el modelo.</p>
+    <div class="atajos"><a href="#usuarios">Ir a usuarios</a><a href="#catalogo">Ir al catálogo</a></div>
+  </header>
+  <section aria-labelledby="cobertura">
+    <h2 id="cobertura">Cobertura del dataset</h2>
+    <p id="resumen-estado" role="status">Cargando los conteos…</p>
+    <dl id="totales" class="totales"></dl>
+    <div id="contexto" class="contexto" hidden>
+      <div>
+        <h3>Notas por película</h3>
+        <ul id="grupos"></ul>
+      </div>
+      <div>
+        <h3>Entrenamiento y prueba</h3>
+        <p id="particion"></p>
+        <p id="ausencias"></p>
+      </div>
+    </div>
+  </section>
+  <section id="usuarios" aria-labelledby="usuario-titulo">
+    <h2 id="usuario-titulo">Notas de prueba por usuario</h2>
+    <p>El ensayo proyecta un caso por vez. La cantidad de notas que se puede revelar depende de las que quedaron reservadas para esa persona.</p>
+    <form id="buscar-usuario">
+      <label>Identificador de usuario <input id="uid" type="number" min="1" step="1" required></label>
+      <button type="submit">Ver notas de prueba</button>
+    </form>
+    <p id="usuario-estado" role="status"></p>
+    <div id="usuario-resultados" hidden>
+      <p id="usuario-top"></p>
+      <div class="tabla-scroll" tabindex="0" role="region" aria-label="Tabla de notas de prueba">
+        <table>
+          <thead><tr><th scope="col">Puesto</th><th scope="col">Película</th><th scope="col">Estimada</th><th scope="col">Real</th><th scope="col">Usuarios que la calificaron</th></tr></thead>
+          <tbody id="filas-usuario"></tbody>
+        </table>
+      </div>
+      <div id="paginas-usuario" class="paginador" role="group" aria-label="Páginas de notas">
+        <button id="usuario-anterior">Anterior</button><span id="usuario-pagina"></span><button id="usuario-siguiente">Siguiente</button>
+      </div>
+    </div>
+  </section>
+  <section id="catalogo" aria-labelledby="catalogo-titulo">
+    <h2 id="catalogo-titulo">Catálogo de películas</h2>
+    <form id="buscar-peliculas">
+      <label>Título o año <input id="consulta" type="search" maxlength="100" placeholder="Ej. Toy Story"></label>
+      <label>Mostrar <select id="filtro">
+        <option value="todas">Todas las películas</option><option value="candidatas">Cumplen el mínimo de la web</option>
+        <option value="prueba">Con notas de prueba</option><option value="sin-notas">Sin notas</option><option value="una-nota">Con una sola nota</option>
+      </select></label>
+      <button type="submit">Buscar</button>
+    </form>
+    <p id="catalogo-estado" role="status"></p>
+    <div class="tabla-scroll" tabindex="0" role="region" aria-label="Tabla del catálogo">
+      <table>
+        <thead><tr><th scope="col">Película</th><th scope="col">Usuarios</th><th scope="col">Notas totales</th><th scope="col">Notas de prueba</th><th scope="col">Mínimo de la web</th></tr></thead>
+        <tbody id="filas-catalogo"></tbody>
+      </table>
+    </div>
+    <div class="paginador" role="group" aria-label="Páginas del catálogo">
+      <button id="catalogo-anterior" disabled>Anterior</button><span id="catalogo-pagina"></span><button id="catalogo-siguiente" disabled>Siguiente</button>
+    </div>
+  </section>
+</main>
+<footer>DevBugs · Conteos calculados con <code>movies.csv</code> y <code>ratings.csv</code> del proyecto.</footer>
+</body>
+</html>

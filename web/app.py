@@ -24,6 +24,8 @@ import numpy as np
 import pandas as pd
 from flask import Flask, jsonify, request, send_from_directory, session
 
+from explorador_ensayo import registrar_explorador
+
 RAIZ = Path(__file__).resolve().parent.parent
 DATOS = RAIZ / 'anexo_ml-latest-small' / 'ml-latest-small'
 RESULTADOS = RAIZ / 'WRANGLER' / '04_modelado' / 'resultados'
@@ -187,6 +189,16 @@ app.secret_key = secrets.token_hex(32)  # las sesiones se cierran al reiniciar e
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax')
 
 
+def predecir_prueba(uid, mids):
+    u = u_idx[uid]
+    ii = np.searchsorted(items, mids)
+    return np.clip(mu + bu[u] + bi[ii] + Q[ii] @ P[u], 0.5, 5.0)
+
+
+registrar_explorador(app, movies, ratings, json.loads((RESULTADOS / 'mf_numpy.json').read_text()),
+                     predecir_prueba, MIN_RATINGS_RECOMENDABLE, N_RECS)
+
+
 def clave_valida(usuario, clave):
     try:
         cfg = tomllib.loads(CREDENCIALES.read_text())['auth']
@@ -219,6 +231,11 @@ def inicio():
 def ensayo():
     # Perfiles en directo: página autónoma con los datos incrustados (los genera web/generar_ensayo.py)
     return send_from_directory(app.static_folder, 'ensayo.html')
+
+
+@app.get('/ensayo/explorar')
+def explorar_ensayo():
+    return send_from_directory(app.static_folder, 'explorador-ensayo.html')
 
 
 @app.get('/api/publico')
