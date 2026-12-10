@@ -7,9 +7,10 @@ Página: `/ensayo` en la web (enlace «En directo» del menú de la cartelera). 
 
 Para cada perfil de K-Means hay dos usuarios reales de MovieLens: un **caso típico** y el **peor caso**.
 De cada uno se toman las películas que calificó y que quedaron **reservadas para la prueba** (el modelo
-no las vio al entrenar). El modelo las ordena por la nota que predice y la página revela, una a una,
-las diez primeras con su nota real. Es el mismo cálculo de la Precision@10 de `03c_antes_despues.py`,
-mostrado usuario por usuario.
+no las vio al entrenar). El modelo las ordena por la nota que predice y la página revela su nota real,
+empezando por la primera. Las diez primeras son el Top-10, el mismo cálculo de la Precision@10 de
+`03c_antes_despues.py`; después se puede seguir con el resto de su lista (entre 24 y 416 películas por
+usuario, 1.066 en los ocho casos).
 
 **Cómo se eligen los usuarios (regla fija, la aplica `web/generar_ensayo.py`).** Entre los usuarios
 con al menos 10 notas reservadas (389 en total), el caso típico es el de aciertos más cercanos a la
@@ -33,10 +34,21 @@ cambiar y el script se detiene si algo no coincide con el entrenamiento.
 |---|---|---|
 | 0 a 20 s | Cartelera: entrar y cambiar entre dos personas. | «Esta es la web que usa el modelo entrenado para recomendar diez películas que cada persona todavía no vio». |
 | 20 a 45 s | «En directo», perfil **Ocasionales inactivos**, caso típico (usuario 313). En **Revelar**, pulsar **3** y después otra vez **3**. | Primer grupo: «las tres primeras tuvieron 4 estrellas o más». Segundo grupo, *Rocky*: «el modelo estimó 4,26 y la nota real fue 2: aquí se equivocó por más de dos estrellas». |
-| 45 a 65 s | Pulsar **Todas**: aparecen los diez pósters, verdes los aciertos. Termina en 7/10. | «Siete de diez, justo la mediana de su perfil. Es un usuario típico, no uno elegido por salir bien». |
+| 45 a 65 s | Pulsar **Todas**: se revelan sus 67 películas y quedan a la vista los diez pósters del Top-10. | «Siete de diez, justo la mediana de su perfil. De sus 67 películas le gustó el 48 %, pero en las que el modelo puso primero acierta el 70 %: la curva verde va por encima del azar». |
 | 65 a 90 s | **Peor caso** del mismo perfil (usuario 361) y **Todas**. Termina en 1/10. | «También mostramos dónde falla. Con este usuario el modelo ya era prudente: ninguna predicción pasó de 3,8 estrellas. En los 389 usuarios evaluados la precisión es 68,15 %». |
 
+**Si hay tiempo, el caso con más contraste:** perfil **Intensivos de larga trayectoria**, caso típico
+(usuario 274), **Todas**. Solo le gustaron 67 de sus 291 películas (23 %) y el modelo puso siete de
+ellas entre las diez primeras.
+
 ## Mensaje de rigor (por si preguntan)
+
+- **¿Por qué no todas las películas del dataset?** Una predicción solo se puede comprobar si el usuario
+  calificó esa película y la nota quedó reservada para la prueba. Son 20.168 notas en total.
+- **¿Es mejor que el azar?** Ordenando al azar las películas de cada usuario, la Precision@10 sería
+  54,73 % (la proporción media de notas de 4★ o más); el modelo logra 68,15 % en los mismos 389 usuarios.
+- «Acierto» se usa solo en el Top-10, que es lo que el modelo recomienda. En el resto de la lista se
+  cuenta cuántas le gustaron (4★ o más): que sean pocas al final es lo esperado.
 
 - Los 7/10 o 1/10 son de personas concretas. La cifra del proyecto es la **Precision@10 de 68,15 %**
   frente a 64,68 % de la popularidad, promedio de los 389 usuarios evaluables.

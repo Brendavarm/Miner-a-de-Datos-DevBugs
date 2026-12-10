@@ -36,7 +36,9 @@ def probar(tmp):
     for perfil in e['perfiles']:
         for caso in perfil['casos'].values():
             ev = caso['eventos']
-            assert len(ev) == e['k'] and caso['aciertos'] == sum(x['real'] >= e['relevante'] for x in ev)
+            assert len(ev) == caso['n_prueba'] >= e['k']   # todas sus películas de prueba, no solo el Top-10
+            assert caso['aciertos'] == sum(x['real'] >= e['relevante'] for x in ev[:e['k']])
+            assert caso['gustaron'] == sum(x['real'] >= e['relevante'] for x in ev)
             assert [x['estimada'] for x in ev] == sorted((x['estimada'] for x in ev), reverse=True)
         assert abs(perfil['casos']['tipico']['aciertos'] - perfil['mediana']) <= 0.5
         assert perfil['casos']['peor']['aciertos'] <= perfil['casos']['tipico']['aciertos']
