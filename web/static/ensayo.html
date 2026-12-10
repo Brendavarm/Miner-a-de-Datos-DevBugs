@@ -27,6 +27,7 @@
   button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 8px 12px;
     font: 700 .88rem/1.25 var(--cuerpo); color: var(--texto); border: 1px solid var(--borde); border-radius: 9px; background: #2c2246; cursor: pointer; }
   button:hover:not(:disabled) { border-color: var(--ambar); }
+  button[hidden] { display: none; }
   button:disabled { opacity: .48; cursor: default; }
   button[aria-pressed="true"] { border-color: #8e6aa9; background: #3c2b58; color: #ffd487; }
   button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--menta); outline-offset: 3px; }
@@ -38,12 +39,12 @@
   .nav-ensayo a { color: var(--ambar); font-size: .83rem; font-weight: 700; text-underline-offset: 4px; }
   .marca { display: flex; align-items: center; gap: 8px; color: var(--ambar); font-weight: 700; font-size: .87rem; }
   .cabecera { border: 1px solid #584575; border-radius: 18px; overflow: hidden; isolation: isolate;
-    position: relative; display: grid; align-items: end; padding: 16px 28px 18px; background: #2c2048; }
+    position: relative; display: grid; align-items: end; padding: 9px 28px 12px; background: #2c2048; }
   .cabecera img, .cabecera::after { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
   .cabecera img { object-fit: cover; object-position: center 57%; }
   .cabecera::after { content: ""; background: linear-gradient(90deg, #1a1330 8%, #1a1330e8 39%, #1a13303c 75%),
     linear-gradient(0deg, #160f29d6, transparent 80%); }
-  h1 { font: 800 clamp(2.7rem, 4.6vw, 3.9rem)/.98 var(--titulos); letter-spacing: -.012em; margin-bottom: 6px; }
+  h1 { font: 800 clamp(2.3rem, 3.6vw, 3rem)/.98 var(--titulos); letter-spacing: -.012em; margin-bottom: 4px; }
   .bajada { max-width: 760px; color: #eee4f4; }
   .etiqueta-funcion { display: flex; align-items: center; gap: 8px; color: var(--ambar); font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; margin-bottom: 4px; }
   .cabecera-footer { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
@@ -152,7 +153,57 @@
   td,th { padding: 8px; border-bottom: 1px solid var(--borde); }
   td:nth-last-child(-n+2) { font-variant-numeric: tabular-nums; white-space: nowrap; }
   footer { padding: 19px 0 26px; display: grid; gap: 5px; font-size: .76rem; }
+  .funcion { margin-top: 12px; padding: 12px 17px 13px; }
+  .funcion-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+  .funcion-cabeza p { color: var(--suave); font-size: .83rem; }
+  .funcion-cabeza .controles { margin: 0 0 0 auto; }
+  .funcion-cuerpo { display: grid; grid-template-columns: 204px minmax(0,1fr) 316px; gap: 14px; align-items: center; margin: 8px 0 10px; }
+  .funcion-marcador > b { display: block; font: 800 3.75rem/1 var(--titulos); color: var(--ambar); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .funcion-marcador p, .funcion-marcador small { color: var(--suave); font-size: .8rem; line-height: 1.35; }
+  #g-funcion { height: 186px; }
+  .ficha { align-self: stretch; display: grid; align-content: center; background: #160f29; border: 1px solid #473860; border-radius: 10px; padding: 10px 13px; min-height: 186px; }
+  .ficha[data-fin="si"] { border-color: var(--ambar); }
+  .ficha small { color: var(--suave); font-size: .77rem; }
+  .ficha h3 { font: 700 1.6rem/1.1 var(--titulos); margin: 1px 0 2px; }
+  .ficha .linea { grid-template-columns: repeat(10,minmax(0,1fr)); gap: 3px; margin: 9px 0 8px; }
+  .ficha .linea li { min-height: 25px; font-size: .68rem; }
+  .ficha p { font-size: .84rem; line-height: 1.38; }
+  .ficha p + p { margin-top: 6px; }
+  .ficha p b { color: #ffd487; }
+  .salas { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
+  .sala { background: #160f29; border: 1px solid #473860; border-radius: 10px; padding: 8px 10px 5px; min-width: 0; }
+  .sala h3 { display: flex; align-items: center; gap: 6px; font-size: .8rem; line-height: 1.25; white-space: nowrap; overflow: hidden; }
+  .sala h3 .icono { width: 15px; height: 15px; color: var(--perfil-color); }
+  .sala .cifras { display: flex; align-items: baseline; gap: 7px; min-height: 29px; font-size: .75rem; color: var(--suave); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sala .cifras b { font: 700 1.45rem/1.2 var(--titulos); color: var(--ambar); }
+  .sala .cifras em { margin-left: auto; font-style: normal; font-weight: 700; color: var(--texto); }
+  .butacas { position: relative; height: 100px; border-bottom: 1px solid #584575; cursor: pointer; }
+  .butacas i { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #8173b8; animation: sentarse .3s ease-out; }
+  .butacas i[data-r="mejor"] { background: var(--menta); }
+  .butacas i[data-r="peor"], .leyenda .clave-peor::before { background: #e0567f; }
+  .butacas i.cerca { outline: 2px solid var(--texto); outline-offset: 1px; z-index: 2; }
+  @keyframes sentarse { from { transform: translateY(-26px); opacity: 0; } }
+  .butacas s { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid var(--ambar); transition: left .25s; pointer-events: none; }
+  .butacas s.azar { border-left: 2px dashed var(--suave); }
+  .butacas s[hidden] { display: none; }
+  .ejex { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0,1fr); color: var(--suave); font-size: .68rem; text-align: center; font-variant-numeric: tabular-nums; padding-top: 2px; }
+  .funcion-pie { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; margin-top: 8px; color: var(--suave); font-size: .76rem; }
+  .funcion-pie .leyenda { margin: 0; font-size: inherit; gap: 4px 14px; }
+  .funcion-pie .leyenda b { color: var(--texto); font-variant-numeric: tabular-nums; }
+  .leyenda .clave-igual::before { background: #8173b8; }
+  .leyenda .clave-modelo::before { border-radius: 0; width: 2px; height: 11px; background: var(--ambar); vertical-align: -1px; }
+  .leyenda .clave-azar::before { border-radius: 0; width: 0; height: 11px; background: none; border-left: 2px dashed var(--suave); vertical-align: -1px; }
+  .buscar-usuario { display: flex; align-items: center; gap: 6px; margin-left: auto; font-size: .83rem; color: var(--suave); }
+  .buscar-usuario input { width: 88px; min-height: 42px; padding: 0 9px; font: 500 .88rem var(--cuerpo); color: var(--texto); background: #160f29; border: 1px solid var(--borde); border-radius: 9px; }
+  .buscar-usuario input:focus-visible { outline: 2px solid var(--menta); outline-offset: 2px; }
+  #usuario-aviso { color: #ffd487; font-size: .83rem; margin: -2px 0 8px; }
+  #usuario-aviso:empty { display: none; }
+  #casos { scroll-margin-top: 8px; }
   @media (max-width: 1050px) {
+    .funcion-cuerpo { grid-template-columns: 204px minmax(0,1fr); }
+    .ficha { grid-column: 1 / -1; min-height: 128px; }
+    .salas { grid-template-columns: 1fr 1fr; }
+    .fila-perfiles { flex-wrap: wrap; }
     .tablero { grid-template-columns: 1fr; }
     .controles .velocidad { margin-left: 0; }
   }
@@ -163,6 +214,10 @@
   @media (max-width: 540px) {
     main,footer { width: calc(100% - 28px); }
     .cabecera { padding: 19px 16px; }
+    .funcion-cuerpo, .salas { grid-template-columns: 1fr; }
+    .funcion-cabeza .controles { margin-left: 0; }
+    .buscar-usuario { margin-left: 0; }
+    .ficha { min-height: 172px; }
     .cabecera-footer, .fila-perfiles { flex-wrap: wrap; }
     .cabecera::after { background: linear-gradient(90deg, #1a1330f7 8%, #1a133089), linear-gradient(0deg, #160f29e0, transparent); }
     .graficos, .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -195,18 +250,58 @@
     <div class="cabecera-footer">
       <div>
         <h1>Perfiles en directo</h1>
-        <p class="bajada">El modelo ordenó estas películas sin ver sus notas reales. Revélalas desde la que puso primero.</p>
+        <p class="bajada">El modelo elige diez películas por usuario sin ver sus notas. Acierta cuando el usuario les puso 4★ o más.</p>
       </div>
       <span class="estado-general" id="estado-general" data-estado="listo">Listo para reproducir</span>
     </div>
   </header>
-  <div class="fila-perfiles">
+  <section class="panel funcion" id="funcion" aria-labelledby="funcion-titulo">
+    <div class="funcion-cabeza">
+      <h2 class="panel-titulo" id="funcion-titulo" data-icono="monitor">Función completa</h2>
+      <p id="funcion-estado" role="status"></p>
+      <div class="controles" role="group" aria-label="Función completa">
+        <button id="funcion-jugar" class="principal" data-icono="play"><span>Empezar</span></button>
+        <button id="funcion-reiniciar" data-icono="reiniciar">Reiniciar</button>
+        <div class="grupo" id="funcion-velocidad" role="group" aria-label="Velocidad de la función">
+          <button data-v="1" aria-pressed="true">×1</button><button data-v="2" aria-pressed="false">×2</button><button data-v="4" aria-pressed="false">×4</button>
+        </div>
+      </div>
+    </div>
+    <div class="funcion-cuerpo">
+      <div class="funcion-marcador">
+        <small>Precisión@10</small>
+        <b id="funcion-p10">–</b>
+        <p id="funcion-frase"></p>
+      </div>
+      <canvas id="g-funcion" role="img"></canvas>
+      <div class="ficha" id="ficha"></div>
+    </div>
+    <div class="salas" id="salas"></div>
+    <div class="funcion-pie">
+      <div class="leyenda">
+        <span class="real clave-mejor">Mejor que al azar <b id="n-mejor"></b></span>
+        <span class="clave-igual">Igual <b id="n-igual"></b></span>
+        <span class="clave-peor">Peor <b id="n-peor"></b></span>
+        <span class="clave-modelo">Promedio del modelo</span>
+        <span class="clave-azar">Promedio al azar</span>
+      </div>
+      <span>En cada columna: cuántas de sus diez primeras les gustaron</span>
+      <a href="#casos">Ver caso por caso ↓</a>
+    </div>
+  </section>
+  <div class="fila-perfiles" id="casos">
     <h2 id="perfiles-titulo" class="panel-titulo" data-icono="personas">Perfiles de K-Means</h2>
+    <form class="buscar-usuario" id="buscar-usuario">
+      <label for="usuario-id">Usuario</label>
+      <input id="usuario-id" type="number" min="1" required>
+      <button>Ver</button>
+    </form>
     <div class="grupo" role="group" aria-label="Caso">
       <button id="caso-tipico" aria-pressed="true">Caso típico</button>
       <button id="caso-peor" aria-pressed="false">Peor caso</button>
     </div>
   </div>
+  <p id="usuario-aviso" role="status"></p>
   <div class="perfiles" id="perfiles" role="group" aria-labelledby="perfiles-titulo"></div>
   <div class="layout">
     <section class="panel" aria-labelledby="controles-titulo">
@@ -289,7 +384,395 @@
   <p>Foto de sala por <a href="https://www.pexels.com/photo/ann-array-of-red-chairs-in-a-movie-theater-7991489/">Tima Miroshnichenko en Pexels</a>. Pósters de Wikipedia.</p>
 </footer>
 <script type="application/json" id="replay-data">
-{"commit":"57accafd","dataset":"MovieLens ml-latest-small","calificaciones":100836,"sha256_ratings":"aa289ca83157595d0df6aea1be6a4ded676ddc4385472e8313a8ed9805352646","factores":64,"semilla":42,"prueba":20168,"k":10,"relevante":4.0,"p10_global":0.6814910025706942,"p10_azar":0.5472888684157161,"usuarios_evaluados":389,"perfiles":[{"cluster":0,"nombre":"Ocasionales inactivos","tamano":286,"evaluables":136,"mediana":7.0,"media":6.36,"casos":{"tipico":{"usuario":313,"n_prueba":67,"aciertos":7,"gustaron":32,"eventos":[
+{"commit":"2dca2171","dataset":"MovieLens ml-latest-small","calificaciones":100836,"sha256_ratings":"aa289ca83157595d0df6aea1be6a4ded676ddc4385472e8313a8ed9805352646","factores":64,"semilla":42,"prueba":20168,"k":10,"relevante":4.0,"p10_global":0.6814910025706942,"p10_popularidad":0.6467866323907455,"p10_azar":0.5472888684157161,"usuarios_evaluados":389,"usuarios":[[39,0,"1101111111",8,22,14],
+[380,1,"1111110101",9,259,139],
+[482,0,"1111010111",8,33,19],
+[584,0,"1110111100",6,12,8],
+[462,1,"0101110001",5,100,52],
+[186,0,"0110011111",7,43,36],
+[177,1,"1111110010",6,186,74],
+[527,0,"1111111101",10,32,29],
+[212,1,"1111001000",2,56,26],
+[414,1,"1111110111",9,554,262],
+[597,1,"1111101101",10,101,76],
+[384,0,"1011110011",4,14,7],
+[91,1,"1110111111",8,110,45],
+[591,0,"1111000000",4,10,4],
+[460,2,"1111111111",10,22,19],
+[73,2,"1110111111",9,43,23],
+[538,2,"1111111111",9,12,11],
+[70,2,"1111111111",10,11,11],
+[233,1,"1110100100",5,30,8],
+[405,2,"0110111111",10,24,17],
+[562,2,"1110111011",6,42,30],
+[287,0,"1011100011",3,23,7],
+[6,0,"1111100111",8,74,38],
+[136,0,"1111110001",7,26,12],
+[78,0,"0010000100",2,11,2],
+[294,1,"0110100011",2,72,18],
+[230,0,"0001100000",1,25,4],
+[369,1,"1100000001",2,26,6],
+[235,0,"1101110100",6,15,8],
+[79,0,"1111111110",9,12,10],
+[279,2,"1001100001",7,38,16],
+[84,1,"1111110011",8,63,36],
+[247,2,"1111011001",7,34,22],
+[413,2,"1011111011",9,14,11],
+[323,2,"0001001010",3,12,3],
+[297,0,"1001000100",2,14,3],
+[232,1,"0111101011",7,192,51],
+[15,1,"1100100001",4,28,10],
+[339,1,"1111111110",8,64,46],
+[221,1,"1111111110",7,66,50],
+[586,2,"1111110111",8,41,33],
+[1,0,"0111111111",9,62,56],
+[446,0,"1100010010",3,15,4],
+[82,1,"1110001101",6,46,19],
+[99,0,"1111111110",8,13,10],
+[204,2,"1111101001",7,10,7],
+[216,1,"1011110111",5,28,16],
+[191,0,"1111111110",7,20,12],
+[213,2,"1110011000",5,22,8],
+[456,0,"0110111111",9,13,9],
+[534,1,"1111111111",10,110,70],
+[116,0,"1010100100",4,11,4],
+[96,0,"1101101111",8,13,10],
+[393,2,"1111111111",9,23,18],
+[434,1,"1111110110",9,43,22],
+[579,0,"0011011101",5,12,6],
+[555,1,"1111110011",8,99,42],
+[470,0,"1101001110",4,14,6],
+[244,0,"1111111100",7,17,12],
+[262,0,"1000101010",4,10,4],
+[395,0,"0011001100",4,10,4],
+[553,2,"1111111101",8,16,13],
+[346,1,"1111111000",6,38,20],
+[122,2,"1111111111",10,68,66],
+[570,0,"1001001011",5,40,17],
+[484,1,"1111111111",8,54,41],
+[594,1,"1111111101",9,52,42],
+[454,2,"1010100001",5,13,6],
+[286,0,"1111100000",6,18,9],
+[337,0,"1101101111",9,23,14],
+[517,1,"0010000000",4,77,14],
+[371,2,"1111111111",10,10,10],
+[36,0,"1010001000",2,14,3],
+[415,2,"1111111110",9,15,12],
+[362,2,"1111011111",9,23,20],
+[571,0,"1001010100",1,26,7],
+[103,1,"1111111101",9,75,51],
+[261,2,"1111001000",4,11,5],
+[608,1,"1111101111",8,158,59],
+[86,2,"1110111101",7,19,9],
+[453,1,"1111110011",8,57,41],
+[361,0,"0100000000",2,24,7],
+[458,0,"0011101011",5,17,10],
+[28,1,"1100000000",2,106,24],
+[552,1,"1110101011",6,41,12],
+[167,1,"1100010110",4,35,11],
+[153,1,"1111000000",3,41,9],
+[560,1,"0101111111",8,88,37],
+[408,2,"1111110000",7,28,16],
+[314,1,"1101000010",3,17,5],
+[487,2,"0110000100",2,18,4],
+[111,1,"0001001101",5,124,53],
+[546,0,"1000101010",4,16,7],
+[7,1,"1110110101",7,40,19],
+[409,0,"1111110111",7,29,18],
+[567,3,"0001000101",1,71,8],
+[480,1,"1111111111",9,173,64],
+[226,1,"1010111010",9,99,39],
+[502,0,"1111000000",4,10,4],
+[445,2,"1110001100",6,17,8],
+[404,0,"0000101100",3,10,3],
+[448,1,"1110011111",9,343,76],
+[428,1,"1100000100",2,63,8],
+[441,2,"1111111111",9,14,13],
+[50,1,"1100000000",1,79,6],
+[74,2,"1111111111",8,35,28],
+[227,2,"0111111111",8,12,10],
+[401,2,"0000101001",1,22,7],
+[572,1,"1111111111",9,30,25],
+[469,1,"1111111110",9,106,65],
+[129,2,"1011111111",9,37,26],
+[370,0,"1111000001",5,15,8],
+[40,0,"1011110101",6,20,12],
+[282,1,"1111111011",10,49,39],
+[500,0,"1000111001",4,15,8],
+[607,1,"0110101110",6,33,14],
+[580,1,"1111111100",9,81,44],
+[368,1,"0101101110",4,85,9],
+[573,3,"1111111111",9,63,54],
+[418,1,"1111111010",6,15,10],
+[69,0,"1111111110",9,10,9],
+[325,0,"1111101111",5,54,34],
+[166,1,"1111111111",10,36,25],
+[298,1,"1110001001",5,170,13],
+[223,0,"0011111100",6,18,8],
+[561,1,"1110111011",8,94,24],
+[528,2,"1001010101",5,16,7],
+[313,0,"1111000111",6,67,32],
+[59,0,"1111111111",8,19,15],
+[493,0,"1011101101",5,15,9],
+[42,1,"1011010111",7,81,53],
+[140,1,"1111000100",5,138,65],
+[159,2,"0100011000",4,19,7],
+[195,1,"0111010111",6,33,17],
+[19,1,"1010100001",5,140,18],
+[352,1,"1110101101",7,63,35],
+[387,1,"0111010101",8,188,53],
+[178,2,"1111111010",8,12,8],
+[132,1,"1000010100",4,65,11],
+[306,2,"1000010000",2,15,3],
+[288,1,"1101100111",6,212,49],
+[43,0,"1011101111",7,32,27],
+[606,1,"1110111111",9,221,117],
+[240,0,"1101101110",8,16,12],
+[377,0,"1010111101",4,19,10],
+[263,1,"1111011011",8,32,24],
+[38,0,"1101000100",3,16,5],
+[438,1,"1111011110",8,142,52],
+[385,1,"1110111111",7,41,22],
+[587,0,"1111111111",8,22,19],
+[599,3,"1101011101",6,495,41],
+[376,2,"1101111110",8,19,14],
+[317,1,"1101101110",8,32,20],
+[520,1,"1010110111",9,45,30],
+[63,1,"1111111110",7,54,30],
+[483,1,"1111111111",9,146,89],
+[582,2,"1111111110",8,13,10],
+[290,0,"1111101111",9,61,47],
+[170,0,"0001100000",2,12,3],
+[113,0,"1111011110",7,20,13],
+[424,3,"1010110001",6,33,16],
+[265,0,"1101111101",9,31,17],
+[217,1,"0001010000",3,112,14],
+[488,0,"1111010100",7,25,12],
+[268,0,"1111011111",6,26,15],
+[229,0,"1101111101",8,12,8],
+[564,2,"0001001110",4,29,14],
+[601,2,"1111111111",9,21,20],
+[234,1,"1011110011",8,43,25],
+[203,2,"1101001101",6,10,6],
+[308,0,"1000100001",2,17,4],
+[105,1,"0111101011",10,150,122],
+[357,3,"1101110111",6,72,40],
+[274,1,"1110101110",9,291,67],
+[83,1,"1001110111",6,22,12],
+[312,0,"1111111111",10,48,32],
+[97,2,"1111111110",9,10,9],
+[143,2,"0011110010",4,12,5],
+[266,1,"1111111111",9,42,20],
+[333,0,"0001000000",1,10,1],
+[367,0,"0111111010",7,34,23],
+[307,1,"0111010011",8,218,44],
+[551,2,"1111011111",7,23,17],
+[559,1,"0110001000",2,30,6],
+[249,1,"1111101111",9,215,108],
+[342,0,"1001010000",2,13,3],
+[532,0,"1111111111",9,14,12],
+[152,2,"0110110111",8,16,12],
+[318,3,"1110111111",6,193,107],
+[144,1,"0111010110",5,27,8],
+[590,1,"1111111111",9,151,49],
+[447,0,"1101111110",8,19,16],
+[390,2,"1110110110",6,14,9],
+[300,2,"1001111101",7,10,7],
+[12,2,"1111100011",5,13,8],
+[411,0,"1001001010",4,23,8],
+[510,0,"0100010010",2,18,3],
+[410,0,"1111101111",9,28,25],
+[95,1,"1111111011",8,36,25],
+[334,1,"1000000011",4,32,10],
+[139,1,"1110000000",2,39,3],
+[566,0,"1011011100",4,15,7],
+[365,1,"0101000000",3,60,14],
+[196,2,"1110010110",6,10,6],
+[416,0,"0100000110",2,16,4],
+[58,0,"1011000101",4,18,9],
+[344,2,"1101111011",7,14,10],
+[256,2,"1111111100",6,26,20],
+[464,1,"1111001101",8,28,14],
+[425,1,"1110011001",7,61,22],
+[475,2,"1111011101",9,34,30],
+[31,0,"1011111111",9,11,10],
+[252,2,"1110011101",7,10,7],
+[603,1,"1111111110",5,171,100],
+[255,0,"1000010000",2,12,3],
+[610,1,"1110111111",7,236,122],
+[343,2,"1111011101",8,15,11],
+[330,1,"1110101101",8,49,29],
+[381,1,"1010111110",4,100,45],
+[275,1,"1111110110",9,85,61],
+[183,0,"0101110001",5,11,6],
+[27,0,"1111011111",8,33,28],
+[241,2,"0010111111",8,17,12],
+[18,3,"1011111110",10,108,67],
+[504,1,"1111001100",6,14,7],
+[489,1,"1111000010",6,118,40],
+[326,1,"1111111100",8,29,17],
+[119,3,"1111101111",10,38,31],
+[322,0,"1000010111",6,23,10],
+[372,0,"1111011100",8,46,25],
+[524,0,"0011111011",7,19,9],
+[101,0,"0101110000",5,12,5],
+[16,2,"1010001001",6,26,13],
+[422,0,"1111101100",4,17,7],
+[426,2,"0110010000",2,14,4],
+[93,0,"1110111111",8,16,12],
+[509,1,"0001100000",2,108,17],
+[239,1,"1111111011",10,56,41],
+[592,0,"1011101001",6,23,8],
+[602,0,"1100000100",6,22,7],
+[543,1,"1111111110",10,14,13],
+[9,0,"1111101001",7,10,7],
+[391,1,"1111111111",8,74,49],
+[75,0,"1010101010",7,18,9],
+[356,1,"1111011111",8,63,41],
+[382,1,"1111111111",10,71,27],
+[102,0,"0110000110",4,12,4],
+[148,2,"0100111110",6,13,9],
+[151,0,"1011100100",3,17,9],
+[412,0,"1111011100",5,18,9],
+[131,2,"1110001000",5,18,6],
+[201,0,"1110111110",9,19,14],
+[109,1,"1100001000",3,27,6],
+[398,2,"1111101011",8,10,8],
+[215,2,"1011110111",8,23,18],
+[605,1,"0001010010",1,34,7],
+[417,2,"1100111101",7,13,8],
+[47,2,"0100010000",2,33,7],
+[246,2,"1111111100",9,44,34],
+[209,2,"1111111110",8,11,9],
+[198,1,"1111111100",6,38,21],
+[359,1,"1111111000",6,23,9],
+[211,2,"1111111110",9,15,13],
+[125,3,"0011110111",5,63,36],
+[80,2,"1111110111",10,36,33],
+[554,0,"1111101111",8,14,12],
+[41,1,"0111111000",5,48,18],
+[332,1,"1011111101",10,57,29],
+[174,0,"1110001111",7,16,9],
+[514,1,"1111111011",9,74,38],
+[604,0,"1011000011",5,19,11],
+[32,0,"1111100110",5,20,10],
+[345,0,"1111110101",7,17,11],
+[541,0,"1101111000",6,10,6],
+[419,1,"0101001111",5,22,14],
+[565,0,"1111111100",8,10,8],
+[476,0,"1111111100",8,15,9],
+[62,3,"1111111111",10,83,67],
+[303,0,"0101100011",3,14,6],
+[20,1,"1111111001",6,48,19],
+[304,1,"1111111111",10,43,34],
+[522,1,"1111111111",9,39,25],
+[348,2,"1111111101",9,10,9],
+[10,2,"0111111010",4,25,13],
+[135,0,"1111111111",10,61,43],
+[479,0,"0111001101",7,28,11],
+[436,0,"0001110001",3,15,4],
+[117,0,"0011010110",5,26,8],
+[185,0,"1111011100",7,10,7],
+[267,0,"1111111101",8,16,13],
+[200,1,"1111110011",10,71,42],
+[169,1,"1111111111",9,51,43],
+[141,2,"1001000011",4,38,11],
+[316,0,"0010100000",2,10,2],
+[430,1,"1111111000",7,10,7],
+[506,2,"1011000000",3,12,4],
+[328,1,"1011110010",5,46,19],
+[137,0,"1101010100",7,23,14],
+[351,2,"1001111010",7,27,15],
+[225,0,"1100001111",7,15,10],
+[182,1,"1111111111",6,183,85],
+[600,1,"1110000100",5,147,47],
+[435,2,"1111111011",8,12,10],
+[563,1,"1101101101",7,45,14],
+[301,0,"0100100111",4,18,7],
+[100,0,"1101101010",3,30,17],
+[585,2,"0011111011",7,11,8],
+[160,1,"1111110010",7,82,33],
+[108,0,"0110111101",5,17,9],
+[558,0,"1110001011",6,12,8],
+[104,1,"1111011001",4,54,23],
+[525,1,"1001110101",7,109,54],
+[202,1,"1111111111",10,88,70],
+[284,0,"1110100111",7,14,8],
+[354,1,"1111111110",9,45,22],
+[596,1,"1111110100",7,78,31],
+[190,2,"1111110001",6,12,7],
+[112,1,"1111110111",10,14,12],
+[17,1,"1111110011",9,20,16],
+[187,1,"1011111011",9,44,29],
+[523,2,"1111111111",10,16,16],
+[248,2,"0001011110",6,12,7],
+[98,2,"1100111110",7,16,11],
+[353,0,"1111110011",7,16,9],
+[4,1,"0010111011",6,37,26],
+[66,1,"1111111111",9,72,58],
+[199,1,"1110111101",8,80,39],
+[24,2,"1111011100",5,20,11],
+[264,0,"0010111110",5,14,8],
+[466,2,"1110101010",6,30,18],
+[486,0,"0101111100",7,13,8],
+[115,1,"0111011011",9,28,19],
+[490,1,"0010111110",1,30,10],
+[465,0,"1111011111",7,27,22],
+[331,2,"1111111101",7,34,23],
+[511,2,"1111111110",9,10,9],
+[45,1,"1101111110",8,70,49],
+[210,2,"1111111111",10,36,31],
+[542,0,"1000101011",5,23,13],
+[171,0,"1111111111",9,16,15],
+[455,0,"1110100000",5,13,6],
+[420,1,"1011011110",8,33,19],
+[336,3,"1101111111",8,16,12],
+[68,1,"1100100110",5,242,63],
+[577,0,"0011110010",6,41,19],
+[254,2,"1111110111",9,28,22],
+[497,2,"1000111010",6,11,6],
+[89,1,"0000000001",2,112,53],
+[437,0,"1111111111",8,22,15],
+[34,1,"1010001011",3,15,6],
+[427,0,"1101000000",2,13,3],
+[22,1,"1000100110",5,23,11],
+[495,2,"1011111010",9,52,37],
+[179,0,"1111110000",6,11,6],
+[220,1,"1111111111",10,48,32],
+[305,3,"0101111111",8,120,68],
+[452,1,"1111111111",10,40,39],
+[23,1,"1001100000",1,29,9],
+[474,3,"0110111111",8,416,149],
+[378,2,"0011111111",8,12,8],
+[181,0,"1110011000",5,23,6],
+[310,0,"1111111000",4,14,7],
+[51,1,"0101111111",5,86,52],
+[450,0,"1111110110",7,12,8],
+[492,0,"1001110111",5,33,17],
+[52,2,"1111111111",10,29,27],
+[526,2,"1010111101",8,13,10],
+[292,1,"1110110111",7,105,44],
+[76,1,"1011000001",3,21,7],
+[11,0,"1111101110",9,14,10],
+[168,0,"1111111111",10,14,13],
+[280,1,"1101111111",10,41,28],
+[222,1,"0100000010",3,57,10],
+[593,0,"1111100000",5,24,9],
+[64,1,"1011111111",8,101,55],
+[583,2,"1001000000",2,10,2],
+[33,0,"1111111111",9,30,23],
+[432,1,"0111101110",7,43,26],
+[260,0,"1110100101",6,29,18],
+[503,0,"1101101101",7,23,13],
+[477,3,"1111111111",7,114,69],
+[184,3,"1111111100",6,30,18],
+[373,0,"1111101000",5,26,10],
+[21,1,"0110110011",3,107,31],
+[224,0,"1111111110",9,12,10],
+[309,1,"1111110101",8,17,13],
+[57,1,"1101111011",9,85,42],
+[156,1,"1111011011",7,83,46],
+[219,1,"1011110001",6,110,40]],"perfiles":[{"cluster":0,"nombre":"Ocasionales inactivos","tamano":286,"evaluables":136,"mediana":7.0,"media":6.36,"casos":{"tipico":{"usuario":313,"n_prueba":67,"aciertos":7,"gustaron":32,"eventos":[
 {"movie_id":2571,"titulo":"Matrix, The (1999)","estimada":4.8432,"real":5.0,"poster":"https://upload.wikimedia.org/wikipedia/en/d/db/The_Matrix.png","generos":["Action","Sci-Fi","Thriller"]},
 {"movie_id":750,"titulo":"Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb (1964)","estimada":4.6376,"real":5.0,"poster":"https://upload.wikimedia.org/wikipedia/en/e/e6/Dr._Strangelove_poster.jpg","generos":["Comedy","War"]},
 {"movie_id":1391,"titulo":"Mars Attacks! (1996)","estimada":4.365,"real":4.0,"poster":"https://upload.wikimedia.org/wikipedia/en/b/bd/Mars_attacks_ver1.jpg","generos":["Action","Comedy","Sci-Fi"]},
@@ -1420,10 +1903,11 @@ if (location.protocol === 'file:') $('foto-sala').src = 'ensayo-sala.webp';
 
 const avance = new Map();
 const inicioTanda = new Map();  // primera de las notas que se revelaron juntas en cada caso
+let elegido = null;  // usuario abierto a mano, fuera de los ocho casos
 let perfil = datos.perfiles[0], tipo = 'tipico', velocidad = 1, reloj = null, peliculaEnPantalla = null;
 const movimientoReducido = window.matchMedia('(prefers-reduced-motion: reduce)');
-const caso = () => perfil.casos[tipo];
-const clave = () => `${perfil.cluster}-${tipo}`;
+const caso = () => elegido ?? perfil.casos[tipo];
+const clave = () => elegido ? `u${elegido.usuario}` : `${perfil.cluster}-${tipo}`;
 
 function tituloVisible(titulo) {
   return titulo.replace(/^(.*?), (The|A|An)( \(\d{4}\))?$/, '$2 $1$3');
@@ -1473,7 +1957,7 @@ for (const p of datos.perfiles) {
   cuerpo.append(nombre, valores);
   b.append(insignia, cuerpo);
   b.dataset.cluster = p.cluster;
-  b.addEventListener('click', () => { parar(); perfil = p; dibujar(); });
+  b.addEventListener('click', () => { parar(); elegido = null; perfil = p; dibujar(); });
   $('perfiles').append(b);
 }
 for (let i = 1; i <= K; i++) {
@@ -1482,7 +1966,7 @@ for (let i = 1; i <= K; i++) {
   $('progreso').append(paso);
 }
 for (const [id, valor] of [['caso-tipico', 'tipico'], ['caso-peor', 'peor']]) {
-  $(id).addEventListener('click', () => { parar(); tipo = valor; dibujar(); });
+  $(id).addEventListener('click', () => { parar(); elegido = null; tipo = valor; dibujar(); });
 }
 $('reproducir').addEventListener('click', () => {
   if (reloj === null) arrancar();
@@ -1731,13 +2215,13 @@ function dibujar() {
   const andando = reloj !== null;
 
   for (const b of $('perfiles').children) b.setAttribute('aria-pressed', Number(b.dataset.cluster) === perfil.cluster);
-  $('caso-tipico').setAttribute('aria-pressed', tipo === 'tipico');
-  $('caso-peor').setAttribute('aria-pressed', tipo === 'peor');
+  $('caso-tipico').setAttribute('aria-pressed', !elegido && tipo === 'tipico');
+  $('caso-peor').setAttribute('aria-pressed', !elegido && tipo === 'peor');
   const estado = completo ? ['completo', 'Lista completa'] : hechos === K ? ['completo', 'Top-10 completo'] : andando ? ['reproduciendo', 'En reproducción']
     : hechos ? ['pausa', 'En pausa'] : ['listo', 'Listo para reproducir'];
   $('estado-general').dataset.estado = estado[0];
   $('estado-general').textContent = estado[1];
-  $('activo').textContent = `Usuario ${c.usuario} · ${tipo === 'tipico' ? 'Caso típico' : 'Peor caso'} · ${c.n_prueba} películas con nota reservada`;
+  $('activo').textContent = `Usuario ${c.usuario} · ${elegido ? perfil.nombre : tipo === 'tipico' ? 'Caso típico' : 'Peor caso'} · ${c.n_prueba} películas con nota reservada`;
   $('estado').textContent = `${hechos} de ${c.eventos.length} notas reveladas`;
   $('enlace-explorar').href = `/ensayo/explorar?usuario=${c.usuario}`;
   for (const [indice, paso] of [...$('progreso').children].entries()) {
@@ -1792,9 +2276,312 @@ function dibujar() {
 $('global').textContent = pct.format(datos.p10_global);
 $('global-txt').textContent = `Precisión@10 en ${datos.usuarios_evaluados} usuarios · al azar: ${pct.format(datos.p10_azar)}`;
 $('fuente').textContent = `${datos.dataset} · ${entero.format(datos.calificaciones)} calificaciones · ${entero.format(datos.prueba)} notas en prueba (semilla ${datos.semilla}) · ${datos.factores} factores · ${datos.commit}.`;
-$('regla').textContent = 'Caso típico: aciertos más cercanos a la mediana del perfil. Peor caso: menos aciertos. En caso de empate se prioriza al usuario con más notas en prueba. Los perfiles se calcularon con el historial completo.';
+$('regla').textContent = 'Caso típico: aciertos más cercanos a la mediana del perfil. Peor caso: menos aciertos. En caso de empate se prioriza al usuario con más notas en prueba. Los perfiles se calcularon con el historial completo. Al azar: lo que acertaría sin ordenar sus películas. Popularidad: primero las de mejor promedio entre las de 50 votos o más.';
 window.addEventListener('resize', () => graficos(caso().eventos.slice(0, avance.get(clave()) ?? 0)));
 dibujar();
+
+// ── Función completa: los usuarios evaluados, de uno en uno ──
+const publico = datos.usuarios.map(([id, cluster, top, populares, n, gustaron]) => {
+  const aciertos = top.split('1').length - 1;
+  return {id, cluster, top, aciertos, n, gustaron, azar: gustaron / n, populares: populares / K,
+    resultado: ['peor', 'igual', 'mejor'][1 + Math.sign(aciertos * n - K * gustaron)]};
+});
+const lineas = [  // promedios acumulados en el orden de la función
+  {nombre: 'Modelo', color: '#ffc857', de: u => u.aciertos / K},
+  {nombre: 'Popularidad', color: '#3d9be0', de: u => u.populares},
+  {nombre: 'Al azar', color: '#bdb3d1', de: u => u.azar, guiones: [5, 4]},
+];
+for (const l of lineas) {
+  let suma = 0;
+  l.valores = publico.map((u, i) => (suma += l.de(u)) / (i + 1));
+}
+const todos = lineas.flatMap(l => l.valores);
+const suelo = Math.floor(10 * Math.min(...todos)) / 10, techo = Math.ceil(10 * Math.max(...todos)) / 10;
+const desde = Math.min(1, ...publico.map(u => u.aciertos));  // primera columna de las butacas
+const pct1 = new Intl.NumberFormat('es', {style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1});
+const puntos = new Intl.NumberFormat('es', {minimumFractionDigits: 1, maximumFractionDigits: 1, signDisplay: 'exceptZero'});
+const funcion = {hechos: 0, reloj: null, velocidad: 1, ficha: 0};
+const tramo = v => `${100 * (v - desde + .5) / (K - desde + 1)}%`;  // dónde cae una cantidad de aciertos
+
+const salas = new Map(datos.perfiles.map(p => {
+  const estilo = estilos[p.cluster] ?? estilos[0];
+  const sala = {perfil: p};
+  const crear = (etiqueta, clase, texto = '') => {
+    const e = document.createElement(etiqueta);
+    e.className = clase;
+    e.textContent = texto;
+    return e;
+  };
+  const caja = crear('div', 'sala'), titulo = crear('h3', '', p.nombre), eje = crear('div', 'ejex');
+  caja.style.setProperty('--perfil-color', estilo.color);
+  titulo.prepend(icono(estilo.icono));
+  titulo.title = p.nombre;
+  sala.cifras = crear('p', 'cifras');
+  sala.butacas = crear('div', 'butacas');
+  sala.modelo = crear('s', '');
+  sala.azar = crear('s', 'azar');
+  for (let v = desde; v <= K; v++) eje.append(crear('span', '', v));
+  eje.title = 'Aciertos en el Top-10';
+  caja.append(titulo, sala.cifras, sala.butacas, eje);
+  $('salas').append(caja);
+
+  // los puntos son pequeños: se toma el más cercano al cursor
+  const cercano = ev => {
+    const {left, top} = sala.butacas.getBoundingClientRect();
+    const lejos = b => Math.hypot(b.offsetLeft + 3.5 - ev.clientX + left, b.offsetTop + 3.5 - ev.clientY + top);
+    const b = [...sala.butacas.querySelectorAll('i')].sort((x, y) => lejos(x) - lejos(y))[0];
+    return b && lejos(b) < 16 ? b : null;
+  };
+  const marcar = b => {
+    sala.butacas.querySelector('.cerca')?.classList.remove('cerca');
+    b?.classList.add('cerca');
+    sala.butacas.title = b?.dataset.texto ?? '';
+  };
+  sala.butacas.addEventListener('pointermove', ev => marcar(cercano(ev)));
+  sala.butacas.addEventListener('pointerleave', () => marcar(null));
+  sala.butacas.addEventListener('click', ev => {
+    const b = cercano(ev);
+    if (b) abrirUsuario(Number(b.dataset.id));
+  });
+  return [p.cluster, sala];
+}));
+
+function sentar(u) {
+  const sala = salas.get(u.cluster);
+  const k = sala.columnas[u.aciertos]++;
+  const b = document.createElement('i');
+  b.dataset.r = u.resultado;
+  b.dataset.id = u.id;
+  b.dataset.texto = `Usuario ${u.id}: ${u.aciertos} de ${K} (al azar, ${med.format(K * u.azar)}). Pulsa para ver su lista`;
+  b.style.left = `calc(${tramo(u.aciertos)} + ${(k % 3 - 1) * 8.3 - 3.5}px)`;
+  b.style.bottom = `${2 + Math.floor(k / 3) * 8.6}px`;
+  sala.butacas.append(b);
+  sala.n++;
+  sala.aciertos += u.aciertos / K;
+  sala.sumaAzar += u.azar;
+  funcion[u.resultado]++;
+}
+function vaciarSalas() {
+  funcion.mejor = funcion.igual = funcion.peor = 0;
+  for (const sala of salas.values()) {
+    Object.assign(sala, {n: 0, aciertos: 0, sumaAzar: 0, columnas: Array(K + 1).fill(0)});
+    sala.butacas.replaceChildren(sala.azar, sala.modelo);
+  }
+}
+
+function texto(etiqueta, contenido, clase = '') {
+  const e = document.createElement(etiqueta);
+  e.className = clase;
+  e.append(...[contenido].flat());
+  return e;
+}
+const negrita = t => texto('b', t);
+const diferencia = v => `${Math.abs(v).toFixed(1).replace('.', ',')} puntos ${v < 0 ? 'menos' : 'más'}`;
+function pintarFicha() {
+  const {hechos} = funcion;
+  const fin = hechos === publico.length;
+  $('ficha').dataset.fin = fin ? 'si' : '';
+  if (hechos === 0) {
+    $('ficha').replaceChildren(texto('h3', 'Cómo se lee'),
+      texto('p', 'Cada punto es un usuario real. Su columna dice cuántas de las diez primeras películas del modelo le gustaron.'),
+      texto('p', 'El color lo compara con sacar diez de sus películas al azar.'));
+    return;
+  }
+  if (fin) {
+    const [modelo, popular, azar] = lineas.map(l => 100 * l.valores.at(-1));
+    const orden = [...salas.values()].map(s => ({...s, gana: 100 * (s.aciertos - s.sumaAzar) / s.n})).sort((a, b) => b.gana - a.gana);
+    const mas = orden[0], menos = orden.at(-1);
+    $('ficha').replaceChildren(texto('h3', 'Resultado'),
+      texto('p', ['El modelo acierta ', negrita(`${diferencia(modelo - popular)} que la popularidad`), ' y ', negrita(`${diferencia(modelo - azar)} que el azar`), '.']),
+      texto('p', ['Le saca más al azar en ', negrita(`${mas.perfil.nombre} (${puntos.format(mas.gana)})`), ' y menos en ', negrita(`${menos.perfil.nombre} (${puntos.format(menos.gana)})`),
+        `, donde el azar ya acierta el ${entero.format(Math.round(100 * menos.sumaAzar / menos.n))} %.`]));
+    return;
+  }
+  const u = publico[hechos - 1];
+  const linea = texto('ol', [...u.top].map((r, i) => {
+    const li = texto('li', String(i + 1));
+    li.dataset.resultado = r === '1' ? 'acierto' : 'bajo';
+    return li;
+  }), 'linea');
+  linea.setAttribute('aria-label', `${u.aciertos} aciertos de ${K}`);
+  $('ficha').replaceChildren(texto('small', salas.get(u.cluster).perfil.nombre), texto('h3', `Usuario ${u.id}`), linea,
+    texto('p', [negrita(`${u.aciertos} de ${K}`), ` le gustaron. Al azar serían ${med.format(K * u.azar)}.`]));
+}
+function pintarCurva() {
+  const lienzo = $('g-funcion');
+  const {width, height} = lienzo.getBoundingClientRect();
+  const r = window.devicePixelRatio || 1;
+  lienzo.width = width * r;
+  lienzo.height = height * r;
+  const ctx = lienzo.getContext('2d');
+  ctx.scale(r, r);
+  const izq = 38, der = width - 136, arriba = 9, abajo = height - 22, total = publico.length;
+  const y = v => abajo - (abajo - arriba) * (v - suelo) / (techo - suelo);
+  const x = i => izq + (der - izq) * i / (total - 1);
+  ctx.font = '11px "DM Sans", system-ui';
+  ctx.textAlign = 'right';
+  for (let v = suelo; v <= techo + 1e-9; v += .1) {
+    ctx.fillStyle = colores.tenue;
+    ctx.fillText(`${Math.round(100 * v)} %`, izq - 6, y(v) + 4);
+    ctx.fillStyle = colores.linea;
+    ctx.fillRect(izq, y(v), der - izq, 1);
+  }
+  ctx.fillStyle = colores.tenue;
+  ctx.textAlign = 'center';
+  for (const i of [1, 100, 200, 300, total]) ctx.fillText(i === total ? `${i} usuarios` : i, x(i - 1), abajo + 17);
+  const {hechos} = funcion;
+  if (hechos === 0) return;
+  const rotulos = [];
+  for (const l of [...lineas].reverse()) {
+    ctx.strokeStyle = ctx.fillStyle = l.color;
+    ctx.lineWidth = l === lineas[0] ? 2.5 : 2;
+    ctx.setLineDash(l.guiones ?? []);
+    ctx.beginPath();
+    for (let i = 0; i < hechos; i++) ctx.lineTo(x(i), y(l.valores[i]));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const v = l.valores[hechos - 1];
+    ctx.beginPath();
+    ctx.arc(x(hechos - 1), y(v), 4, 0, Math.PI * 2);
+    ctx.fill();
+    rotulos.push({l, v, y: y(v)});
+  }
+  rotulos.sort((a, b) => a.y - b.y);  // a la derecha, sin encimarse
+  rotulos.forEach((e, i) => { e.y = Math.max(e.y, i ? rotulos[i - 1].y + 15 : arriba + 4); });
+  ctx.textAlign = 'left';
+  for (const {l, v, y: alto} of rotulos) {
+    ctx.fillStyle = l.color;
+    ctx.fillRect(der + 9, alto - 1, 9, l.guiones ? 2 : 3);
+    ctx.fillStyle = l === lineas[0] ? '#f4eedd' : colores.tenue;
+    ctx.fillText(`${l.nombre} ${pct.format(v)}`, der + 22, alto + 4);
+  }
+}
+function pintarFuncion() {
+  const {hechos, reloj: andando, mejor, igual, peor} = funcion;
+  const total = publico.length, fin = hechos === total;
+  const p10 = hechos ? lineas[0].valores[hechos - 1] : null;
+  $('funcion-p10').style.opacity = p10 === null ? .3 : 1;
+  $('funcion-p10').textContent = p10 === null ? '–' : pct.format(p10);
+  $('funcion-frase').textContent = hechos ? `${hechos} de ${total} usuarios. De cada 10 películas que puso primero, les gustaron ${med.format(10 * p10)}.`
+    : `Promedio de los ${total} usuarios con 10 notas reservadas o más.`;
+  $('g-funcion').setAttribute('aria-label', hechos ? `Promedio de aciertos con ${hechos} usuarios: ${lineas.map(l => `${l.nombre} ${pct.format(l.valores[hechos - 1])}`).join(', ')}` : 'Promedio de aciertos a medida que pasan los usuarios');
+  for (const [id, n] of [['n-mejor', mejor], ['n-igual', igual], ['n-peor', peor]]) $(id).textContent = hechos ? n : '';
+  for (const s of salas.values()) {
+    s.modelo.hidden = s.azar.hidden = !s.n;
+    if (!s.n) {
+      s.cifras.textContent = `${s.perfil.evaluables} usuarios`;
+      continue;
+    }
+    const a = s.aciertos / s.n, z = s.sumaAzar / s.n;
+    s.modelo.style.left = `calc(${tramo(K * a)} - 1px)`;
+    s.azar.style.left = `calc(${tramo(K * z)} - 1px)`;
+    s.cifras.replaceChildren(negrita(pct1.format(a)), texto('span', `al azar ${pct1.format(z)}`), texto('span', `${s.n} usuarios`), texto('em', puntos.format(100 * (a - z))));
+    s.cifras.title = 'La última cifra: puntos que el modelo le saca al azar';
+  }
+  if (!andando || hechos < 12 || Date.now() - funcion.ficha > 600) {  // a toda velocidad, un usuario a la vista cada 0,6 s
+    pintarFicha();
+    funcion.ficha = Date.now();
+  }
+  pintarCurva();
+  const estado = fin ? 'Terminó: ya pasaron todos. Pulsa un punto para ver su lista.' : andando ? 'En marcha' : hechos ? 'En pausa'
+    : `${total} usuarios, uno por uno, en un minuto`;
+  if ($('funcion-estado').textContent !== estado) $('funcion-estado').textContent = estado;
+  $('estado-general').dataset.estado = fin ? 'completo' : andando ? 'reproduciendo' : hechos ? 'pausa' : 'listo';
+  $('estado-general').textContent = fin ? 'Función terminada' : andando ? 'Función en marcha' : hechos ? 'Función en pausa' : 'Lista para empezar';
+  const boton = $('funcion-jugar');
+  const simbolo = andando ? 'pausa' : fin ? 'reiniciar' : 'play';
+  if (boton.dataset.icono !== simbolo) boton.firstChild.replaceWith(icono(simbolo));
+  boton.dataset.icono = simbolo;
+  boton.lastChild.textContent = andando ? 'Pausar' : fin ? 'Repetir' : hechos ? 'Seguir' : 'Empezar';
+  $('funcion-reiniciar').hidden = fin;  // ya está «Repetir»
+  $('funcion-reiniciar').disabled = hechos === 0;
+}
+function pasarUsuario() {
+  sentar(publico[funcion.hechos++]);
+  const fin = funcion.hechos === publico.length;
+  // los 12 primeros van despacio, para poder comentarlos
+  funcion.reloj = fin ? null : setTimeout(pasarUsuario, (funcion.hechos < 12 ? 750 : 130) / funcion.velocidad);
+  pintarFuncion();
+}
+function pausarFuncion() {
+  if (funcion.reloj === null) return;
+  clearTimeout(funcion.reloj);
+  funcion.reloj = null;
+  pintarFuncion();
+}
+function reiniciarFuncion() {
+  clearTimeout(funcion.reloj);
+  Object.assign(funcion, {hechos: 0, reloj: null});
+  vaciarSalas();
+  pintarFuncion();
+}
+function suave(destino, bloque) {
+  destino.scrollIntoView({behavior: movimientoReducido.matches ? 'auto' : 'smooth', block: bloque});
+}
+$('funcion-jugar').addEventListener('click', () => {
+  if (funcion.reloj !== null) return pausarFuncion();
+  if (funcion.hechos === publico.length) reiniciarFuncion();
+  parar();
+  dibujar();
+  pasarUsuario();
+  if ($('funcion').getBoundingClientRect().bottom > innerHeight) suave($('funcion'), 'start');
+});
+$('funcion-reiniciar').addEventListener('click', reiniciarFuncion);
+for (const id of ['reproducir', 'paso', 'paso-3', 'paso-10', 'paso-todas']) $(id).addEventListener('click', pausarFuncion);  // una cosa a la vez
+for (const b of $('funcion-velocidad').children) {
+  b.addEventListener('click', () => {
+    funcion.velocidad = Number(b.dataset.v);
+    for (const otro of $('funcion-velocidad').children) otro.setAttribute('aria-pressed', otro === b);
+  });
+}
+window.addEventListener('resize', pintarCurva);
+
+// ── abrir a cualquier usuario evaluado en «caso por caso» ──
+const abiertos = new Map();
+let pedidoUsuario = 0;
+async function abrirUsuario(id) {
+  const pedido = ++pedidoUsuario;
+  const u = publico.find(v => v.id === id);
+  $('usuario-aviso').textContent = '';
+  if (!u) {
+    $('usuario-aviso').textContent = id >= 1 && id <= TOTAL_USUARIOS ? `El usuario ${id} no entra en la Precisión@10: tiene menos de ${K} notas reservadas.`
+      : `Los usuarios van del 1 al ${TOTAL_USUARIOS}.`;
+    return;
+  }
+  const p = datos.perfiles.find(v => v.cluster === u.cluster);
+  const fijo = ['tipico', 'peor'].find(t => p.casos[t].usuario === id);
+  if (!fijo && !abiertos.has(id)) {
+    try {
+      const res = await fetch(`/api/ensayo/usuarios/${id}`);
+      if (!res.ok) throw new Error(res.status);
+      const {filas} = await res.json();
+      abiertos.set(id, {usuario: id, n_prueba: u.n, aciertos: u.aciertos, gustaron: u.gustaron,
+        eventos: filas.map(f => ({...f, movie_id: f.id, titulo: f.anio ? `${f.titulo} (${f.anio})` : f.titulo}))});
+    } catch {
+      if (pedido === pedidoUsuario) $('usuario-aviso').textContent = `No se pudo abrir al usuario ${id}. Sin el servidor solo están los ocho casos de abajo.`;
+      return;
+    }
+    if (pedido !== pedidoUsuario) return;
+  }
+  pausarFuncion();
+  parar();
+  perfil = p;
+  elegido = fijo ? null : abiertos.get(id);
+  if (fijo) tipo = fijo;
+  dibujar();
+  suave($('casos'), 'start');
+}
+const TOTAL_USUARIOS = datos.perfiles.reduce((s, p) => s + p.tamano, 0);
+$('usuario-id').max = TOTAL_USUARIOS;
+$('usuario-id').placeholder = `1 a ${TOTAL_USUARIOS}`;
+$('buscar-usuario').addEventListener('submit', ev => {
+  ev.preventDefault();
+  abrirUsuario(Number($('usuario-id').value));
+});
+
+reiniciarFuncion();
+document.fonts?.ready.then(pintarCurva);
+if (new URLSearchParams(location.search).has('auto')) $('funcion-jugar').click();
 </script>
 </body>
 </html>

@@ -11,7 +11,7 @@ def normalizar(texto):
                    if not unicodedata.combining(c))
 
 
-def registrar_explorador(app, peliculas, ratings, protocolo, predecir, minimo, k):
+def registrar_explorador(app, peliculas, ratings, protocolo, predecir, minimo, k, posters):
     particion = protocolo['particion']
     corte = particion['train']
     indices = np.random.default_rng(protocolo['seed']).permutation(len(ratings))
@@ -92,6 +92,7 @@ def registrar_explorador(app, peliculas, ratings, protocolo, predecir, minimo, k
                 resultados.append({
                     'puesto': puesto, 'id': int(mids[i]), 'titulo': pelicula.titulo,
                     'anio': None if np.isnan(pelicula.year) else int(pelicula.year),
+                    'generos': pelicula.lista_generos, 'poster': posters.get(int(mids[i])),
                     'usuarios': int(pelicula.usuarios), 'real': float(reales[i]),
                     'estimada': round(float(estimadas[i]), 4),
                 })

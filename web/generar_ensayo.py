@@ -14,6 +14,8 @@ Qué hace:
     típico: aciertos más cercanos a la mediana del perfil; si empatan, más películas en prueba
             y después el userId menor.
     peor:   menos aciertos del perfil; mismos desempates.
+- Para la función completa guarda a todos los usuarios evaluados, en un orden sorteado con la
+  semilla del modelo: sus aciertos con el modelo, con la popularidad y lo que daría el azar.
 - Guarda el resultado dentro de ensayo.html (bloque <script id="replay-data">), así la página
   funciona servida por Flask y también abierta como archivo, sin conexión.
 
@@ -39,6 +41,7 @@ POSTERS = Path(__file__).parent / 'posters.json'
 TOP_K = 10
 RELEVANTE = 4.0
 MIN_PRUEBA = 10  # mismo criterio de usuarios elegibles que 03c_antes_despues.py
+VOTOS_POPULAR = 50  # popularidad de 03c_antes_despues.py: mejor promedio entre las de 50 votos o más
 # Nombres del cuaderno h4_1_kmeans_movielens.ipynb (semilla 777) y tamaño con el que se documentaron
 PERFILES = {
     0: ('Ocasionales inactivos', 286),
@@ -68,6 +71,8 @@ def generar():
     orden = np.random.default_rng(protocolo['seed']).permutation(len(ratings))
     corte = protocolo['particion']['train']
     prueba = ratings.iloc[orden[corte:]]
+    votos = ratings.iloc[orden[:corte]].groupby('movieId')['rating'].agg(['size', 'mean'])
+    popularidad = votos['mean'].where(votos['size'] >= VOTOS_POPULAR)
     if len(prueba) != protocolo['particion']['test']:
         raise SystemExit('El tamaño de la prueba no coincide con el del entrenamiento.')
     entrenamiento = set(ratings.iloc[orden[:corte]][['userId', 'movieId']].itertuples(index=False, name=None))
@@ -90,9 +95,12 @@ def generar():
         u = pos_u[int(uid)]
         estimada = np.clip(mu + bu[u] + bi[ii] + Q[ii] @ P[u], 0.5, 5.0)
         lista = filas.assign(estimada=estimada).iloc[np.argsort(-estimada)]
+        gusto = lista['rating'].iloc[:TOP_K] >= RELEVANTE
+        populares = np.argsort(-np.nan_to_num(filas['movieId'].map(popularidad).to_numpy(float)))[:TOP_K]
         tops[int(uid)] = {
             'n_prueba': len(lista), 'lista': lista,
-            'aciertos': int((lista['rating'].iloc[:TOP_K] >= RELEVANTE).sum()),
+            'aciertos': int(gusto.sum()), 'top': ''.join('1' if g else '0' for g in gusto),
+            'populares': int((filas['rating'].to_numpy()[populares] >= RELEVANTE).sum()),
             'gustaron': int((lista['rating'] >= RELEVANTE).sum()),
         }
 
@@ -100,6 +108,9 @@ def generar():
     oficial = json.loads((RESULTADOS / 'antes_despues.json').read_text(encoding='utf-8'))
     if abs(p10 - oficial['p10_modelo']) > 1e-9 or len(tops) != oficial['n_usuarios']:
         raise SystemExit('La Precision@10 no coincide con antes_despues.json: algo cambió en el protocolo.')
+    p10_popularidad = float(np.mean([t['populares'] / TOP_K for t in tops.values()]))
+    if abs(p10_popularidad - oficial['p10_popularidad']) > 1e-9:
+        raise SystemExit('La Precision@10 de la popularidad no coincide con antes_despues.json.')
 
     # lo que daría ordenar sus películas al azar: la proporción de cada usuario con 4★ o más
     p10_azar = float(np.mean([t['gustaron'] / t['n_prueba'] for t in tops.values()]))
@@ -135,20 +146,26 @@ def generar():
             'casos': {tipo: caso(u) for tipo, u in casos.items()},
         })
 
+    # [usuario, perfil, Top-10 (1 = 4★ o más), aciertos de la popularidad, notas en prueba, cuántas le gustaron]
+    sorteo = np.random.default_rng(protocolo['seed']).permutation(sorted(tops)).tolist()
+    usuarios = [[u, int(grupo[u]), tops[u]['top'], tops[u]['populares'], tops[u]['n_prueba'], tops[u]['gustaron']]
+                for u in sorteo]
+
     commit = subprocess.run(['git', '-C', str(RAIZ), 'rev-parse', '--short', 'HEAD'],
                             capture_output=True, text=True).stdout.strip()
     return {
         'commit': commit, 'dataset': 'MovieLens ml-latest-small', 'calificaciones': len(ratings),
         'sha256_ratings': huella, 'factores': protocolo['k'], 'semilla': protocolo['seed'],
         'prueba': len(prueba), 'k': TOP_K, 'relevante': RELEVANTE,
-        'p10_global': p10, 'p10_azar': p10_azar, 'usuarios_evaluados': len(tops), 'perfiles': perfiles,
+        'p10_global': p10, 'p10_popularidad': p10_popularidad, 'p10_azar': p10_azar,
+        'usuarios_evaluados': len(tops), 'usuarios': usuarios, 'perfiles': perfiles,
     }
 
 
 def incrustar(datos):
     html = PAGINA.read_text(encoding='utf-8')
-    # una película por línea: el archivo pesa menos y los cambios se leen bien en git
-    bloque = json.dumps(datos, ensure_ascii=False, separators=(',', ':')).replace('{"movie_id"', '\n{"movie_id"').replace('</', '<\\/')
+    # una película o un usuario por línea: los cambios se leen bien en git
+    bloque = json.dumps(datos, ensure_ascii=False, separators=(',', ':')).replace('{"movie_id"', '\n{"movie_id"').replace('],[', '],\n[').replace('</', '<\\/')
     nuevo, n = re.subn(r'(<script type="application/json" id="replay-data">).*?(</script>)',
                        lambda m: m.group(1) + '\n' + bloque + '\n' + m.group(2), html, count=1, flags=re.S)
     if n != 1:
