@@ -7,7 +7,8 @@ Uso, desde la raíz del repositorio y con el modelo entrenado y el cuaderno K-Me
 Qué hace:
 - Repite la partición de 03c_antes_despues.py (semilla del modelo, 80/20) y, para cada usuario
   con al menos 10 notas en prueba, ordena esas películas por la nota que predice el modelo
-  y cuenta cuántas de las 10 primeras tenían 4 estrellas o más en la realidad.
+  y cuenta cuántas de las 10 primeras tenían 4 estrellas o más en la realidad. La página recibe la
+  lista completa de los usuarios elegidos, no solo el Top-10.
 - Comprueba que el promedio coincide con la Precision@10 de antes_despues.json.
 - Para cada perfil de K-Means elige dos casos con una regla fija:
     típico: aciertos más cercanos a la mediana del perfil; si empatan, más películas en prueba
@@ -77,7 +78,7 @@ def generar():
         pos_u = {int(u): i for i, u in enumerate(m['users'])}
         pos_i = {int(i): j for j, i in enumerate(m['items'])}
 
-    # Top-10 de cada usuario elegible entre sus películas de prueba
+    # Películas de prueba de cada usuario elegible, ordenadas por la nota estimada; las 10 primeras son su Top-10
     tops = {}
     for uid, filas in prueba.groupby('userId'):
         if len(filas) < MIN_PRUEBA:
@@ -87,28 +88,35 @@ def generar():
         ii = np.array([pos_i[int(mid)] for mid in filas['movieId']])
         u = pos_u[int(uid)]
         estimada = np.clip(mu + bu[u] + bi[ii] + Q[ii] @ P[u], 0.5, 5.0)
-        top = np.argsort(-estimada)[:TOP_K]
-        eventos = []
-        for j in top:
-            mid = int(filas['movieId'].iloc[j])
-            pelicula = titulos.loc[mid]
-            generos = pelicula['genres']
-            eventos.append({
-                'movie_id': mid, 'titulo': str(pelicula['title']),
-                'estimada': round(float(estimada[j]), 4), 'real': float(filas['rating'].iloc[j]),
-                'poster': posters.get(str(mid)),
-                'generos': [] if generos == '(no genres listed)' else generos.split('|'),
-            })
+        lista = filas.assign(estimada=estimada).iloc[np.argsort(-estimada)]
         tops[int(uid)] = {
-            'n_prueba': len(filas),
-            'eventos': eventos,
+            'n_prueba': len(lista), 'lista': lista,
+            'aciertos': int((lista['rating'].iloc[:TOP_K] >= RELEVANTE).sum()),
+            'gustaron': int((lista['rating'] >= RELEVANTE).sum()),
         }
-        tops[int(uid)]['aciertos'] = sum(e['real'] >= RELEVANTE for e in tops[int(uid)]['eventos'])
 
     p10 = float(np.mean([t['aciertos'] / TOP_K for t in tops.values()]))
     oficial = json.loads((RESULTADOS / 'antes_despues.json').read_text(encoding='utf-8'))
     if abs(p10 - oficial['p10_modelo']) > 1e-9 or len(tops) != oficial['n_usuarios']:
         raise SystemExit('La Precision@10 no coincide con antes_despues.json: algo cambió en el protocolo.')
+
+    # lo que daría ordenar sus películas al azar: la proporción de cada usuario con 4★ o más
+    p10_azar = float(np.mean([t['gustaron'] / t['n_prueba'] for t in tops.values()]))
+
+    def evento(fila):
+        pelicula = titulos.loc[fila.movieId]
+        generos = pelicula['genres']
+        return {
+            'movie_id': int(fila.movieId), 'titulo': str(pelicula['title']),
+            'estimada': round(float(fila.estimada), 4), 'real': float(fila.rating),
+            'poster': posters.get(str(fila.movieId)),
+            'generos': [] if generos == '(no genres listed)' else generos.split('|'),
+        }
+
+    def caso(u):
+        t = tops[u]
+        return {'usuario': u, 'n_prueba': t['n_prueba'], 'aciertos': t['aciertos'], 'gustaron': t['gustaron'],
+                'eventos': [evento(f) for f in t['lista'].itertuples(index=False)]}
 
     def elegir(uids, objetivo):
         # el más cercano al objetivo; desempate: más películas en prueba, después userId menor
@@ -123,7 +131,7 @@ def generar():
         perfiles.append({
             'cluster': cl, 'nombre': nombre, 'tamano': tamano, 'evaluables': len(uids),
             'mediana': mediana, 'media': round(float(aciertos.mean()), 2),
-            'casos': {tipo: {'usuario': u, **tops[u]} for tipo, u in casos.items()},
+            'casos': {tipo: caso(u) for tipo, u in casos.items()},
         })
 
     commit = subprocess.run(['git', '-C', str(RAIZ), 'rev-parse', '--short', 'HEAD'],
@@ -132,13 +140,14 @@ def generar():
         'commit': commit, 'dataset': 'MovieLens ml-latest-small', 'calificaciones': len(ratings),
         'sha256_ratings': huella, 'factores': protocolo['k'], 'semilla': protocolo['seed'],
         'prueba': len(prueba), 'k': TOP_K, 'relevante': RELEVANTE,
-        'p10_global': p10, 'usuarios_evaluados': len(tops), 'perfiles': perfiles,
+        'p10_global': p10, 'p10_azar': p10_azar, 'usuarios_evaluados': len(tops), 'perfiles': perfiles,
     }
 
 
 def incrustar(datos):
     html = PAGINA.read_text(encoding='utf-8')
-    bloque = json.dumps(datos, ensure_ascii=False, indent=1).replace('</', '<\\/')
+    # una película por línea: el archivo pesa menos y los cambios se leen bien en git
+    bloque = json.dumps(datos, ensure_ascii=False, separators=(',', ':')).replace('{"movie_id"', '\n{"movie_id"').replace('</', '<\\/')
     nuevo, n = re.subn(r'(<script type="application/json" id="replay-data">).*?(</script>)',
                        lambda m: m.group(1) + '\n' + bloque + '\n' + m.group(2), html, count=1, flags=re.S)
     if n != 1:
@@ -149,10 +158,11 @@ def incrustar(datos):
 if __name__ == '__main__':
     datos = generar()
     incrustar(datos)
-    print(f"Precision@10 global {datos['p10_global']:.2%} en {datos['usuarios_evaluados']} usuarios "
+    print(f"Precision@10 global {datos['p10_global']:.2%} (al azar {datos['p10_azar']:.2%}) en {datos['usuarios_evaluados']} usuarios "
           f"(modelo de {datos['factores']} factores, commit {datos['commit']})")
     for p in datos['perfiles']:
         t, w = p['casos']['tipico'], p['casos']['peor']
         print(f"  {p['cluster']} {p['nombre']}: mediana {p['mediana']:g}/10 · típico usuario {t['usuario']} "
-              f"({t['aciertos']}/10) · peor usuario {w['usuario']} ({w['aciertos']}/10)")
+              f"({t['aciertos']}/10, {t['n_prueba']} películas) · peor usuario {w['usuario']} "
+              f"({w['aciertos']}/10, {w['n_prueba']} películas)")
     print(f'-> {PAGINA.relative_to(RAIZ)}')
