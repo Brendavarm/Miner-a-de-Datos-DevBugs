@@ -31,19 +31,19 @@
   button[aria-pressed="true"] { border-color: #b98958; background: #37281f; color: #ffcf9b; }
   button:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--menta); outline-offset: 3px; }
   .icono { width: 18px; height: 18px; flex: 0 0 auto; display: inline-block; vertical-align: middle; }
-  .barra { min-height: 62px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .barra { min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .volver { color: var(--suave); display: inline-flex; align-items: center; gap: 8px; font-size: .86rem; font-weight: 700; text-decoration: none; }
   .volver:hover { color: var(--texto); }
   .marca { display: flex; align-items: center; gap: 8px; color: var(--ambar); font-weight: 700; font-size: .87rem; }
-  .cabecera { min-height: 252px; border: 1px solid #57404a; border-radius: 18px; overflow: hidden; isolation: isolate;
-    position: relative; display: grid; align-items: end; padding: 30px 34px; background: #331d26; }
+  .cabecera { border: 1px solid #57404a; border-radius: 18px; overflow: hidden; isolation: isolate;
+    position: relative; display: grid; align-items: end; padding: 16px 28px 18px; background: #331d26; }
   .cabecera img, .cabecera::after { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
   .cabecera img { object-fit: cover; object-position: center 57%; }
   .cabecera::after { content: ""; background: linear-gradient(90deg, #1a1018 8%, #1a1018e8 39%, #1a10183c 75%),
     linear-gradient(0deg, #170f17d6, transparent 80%); }
-  h1 { font: 800 clamp(3.4rem, 7vw, 6.3rem)/.94 var(--titulos); letter-spacing: -.026em; margin-bottom: 12px; }
-  .bajada { max-width: 430px; color: #edddd8; }
-  .etiqueta-funcion { display: flex; align-items: center; gap: 8px; color: var(--ambar); font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; margin-bottom: 8px; }
+  h1 { font: 800 clamp(2.7rem, 4.6vw, 3.9rem)/.98 var(--titulos); letter-spacing: -.012em; margin-bottom: 6px; }
+  .bajada { max-width: 760px; color: #edddd8; }
+  .etiqueta-funcion { display: flex; align-items: center; gap: 8px; color: var(--ambar); font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; margin-bottom: 4px; }
   .cabecera-footer { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
   .estado-general { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-size: .8rem; font-weight: 700;
     background: #201820eb; border: 1px solid #65505e; border-radius: 99px; padding: 8px 12px; color: #ffdfa9; }
@@ -54,11 +54,11 @@
   .estado-general[data-estado="completo"]::before { background: var(--menta); }
   @keyframes pulso { 65%, 100% { box-shadow: 0 0 0 8px #9bdabb00; } 0% { box-shadow: 0 0 0 0 #9bdabb8a; } }
   h2 { font: 700 1.6rem/1.1 var(--titulos); }
-  .fila-perfiles { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 23px 0 10px; }
+  .fila-perfiles { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 0 8px; }
   .grupo { display: flex; gap: 5px; }
   .perfiles, .stats, .graficos { display: grid; gap: 10px; }
   .perfiles { grid-template-columns: repeat(4, minmax(0,1fr)); margin-bottom: 14px; }
-  .perfil { text-align: left; justify-content: flex-start; min-height: 93px; padding: 11px; gap: 10px; background: var(--panel); }
+  .perfil { text-align: left; justify-content: flex-start; min-height: 64px; padding: 8px 11px; gap: 10px; background: var(--panel); }
   .perfil-cuerpo { flex: 1; min-width: 0; }
   .perfil strong { display: block; line-height: 1.25; }
   .perfil small { display: block; color: var(--suave); font-size: .73rem; font-weight: 500; margin-top: 4px; }
@@ -106,7 +106,7 @@
   .tablero { display: grid; grid-template-columns: minmax(0,1fr) minmax(235px,.44fr); gap: 14px; margin-top: 14px; }
   .graficos { grid-template-columns: 1.1fr 1fr; }
   .graficos h2, .registro h2 { font-size: 1.42rem; }
-  canvas { width: 100%; height: 190px; display: block; }
+  canvas { width: 100%; height: 170px; display: block; }
   .leyenda { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
   .leyenda span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--ambar); }
   .leyenda .real::before,.leyenda .acierto::before { background: var(--menta); }
@@ -132,11 +132,10 @@
   @media (max-width: 820px) {
     .perfiles { grid-template-columns: repeat(2,minmax(0,1fr)); }
     .layout { grid-template-columns: 1fr; }
-    .cabecera { min-height: 215px; }
   }
   @media (max-width: 540px) {
     main,footer { width: calc(100% - 28px); }
-    .cabecera { padding: 19px 16px; min-height: 252px; }
+    .cabecera { padding: 19px 16px; }
     .cabecera-footer, .fila-perfiles { flex-wrap: wrap; }
     .cabecera::after { background: linear-gradient(90deg, #1a1018f7 8%, #1a101889), linear-gradient(0deg, #170f17e0, transparent); }
     .graficos, .stats { grid-template-columns: repeat(2,minmax(0,1fr)); }
@@ -165,7 +164,7 @@
     <div class="cabecera-footer">
       <div>
         <h1>Perfiles en directo</h1>
-        <p class="bajada">Proyecta el Top-10 y revela cómo calificó cada usuario las películas recomendadas.</p>
+        <p class="bajada">Revela las diez películas que el modelo puso primero, con notas reales que no vio al entrenar.</p>
       </div>
       <span class="estado-general" id="estado-general" data-estado="listo">Listo para reproducir</span>
     </div>
@@ -248,7 +247,7 @@
 <footer>
   <p id="fuente"></p>
   <p id="regla"></p>
-  <p>Foto de sala por <a href="https://www.pexels.com/photo/ann-array-of-red-chairs-in-a-movie-theater-7991489/">Tima Miroshnichenko en Pexels</a>. Pósters del catálogo MovieLens mediante Wikimedia.</p>
+  <p>Foto de sala por <a href="https://www.pexels.com/photo/ann-array-of-red-chairs-in-a-movie-theater-7991489/">Tima Miroshnichenko en Pexels</a>. Pósters de Wikipedia.</p>
 </footer>
 <script type="application/json" id="replay-data">
 {
@@ -1426,6 +1425,15 @@ for (const [id, valor] of [['vel-1', 1], ['vel-2', 2]]) {
   });
 }
 
+const precargados = new Map();
+function precargarPosters() {  // a ×2 no da tiempo de bajar cada póster al revelar su nota
+  for (const {poster} of caso().eventos) {
+    if (!poster || precargados.has(poster)) continue;
+    const imagen = new Image();
+    imagen.src = poster;
+    precargados.set(poster, imagen);
+  }
+}
 function mostrarPoster(pelicula) {
   if (peliculaEnPantalla === pelicula.movie_id) return;
   peliculaEnPantalla = pelicula.movie_id;
@@ -1457,8 +1465,9 @@ function eventoDe(fila, i, filas) {
 }
 function registro(filas) {
   const eventos = filas.map((fila, indice) => ({...eventoDe(fila, indice, filas), fila, indice}));
-  const aviso = eventos.findLast(evento => evento.tipo);
-  const texto = aviso?.texto ?? 'Revela una nota para comparar la predicción con la calificación real.';
+  const ultimo = eventos.at(-1);  // el aviso es de la película en pantalla; los anteriores quedan en el registro
+  const aviso = ultimo?.tipo ? ultimo : null;
+  const texto = aviso?.texto ?? (ultimo ? '' : 'Revela una nota para comparar la predicción con la calificación real.');
   if ($('aviso').textContent !== texto) $('aviso').textContent = texto;
   $('aviso').className = aviso?.tipo ?? '';
   $('registro-vacio').hidden = eventos.length > 0;
@@ -1550,12 +1559,13 @@ function dibujar() {
   $('aciertos').textContent = `${aciertosDe(filas)}/${hechos}`;
   $('mae').textContent = hechos ? `${nota.format(filas.reduce((s, f) => s + Math.abs(f.real - f.estimada), 0) / hechos)}★` : '–';
   $('mediana').textContent = `${med.format(perfil.mediana)}/10`;
-  $('evento-parte').textContent = hechos ? `Última nota revelada · ${hechos}/${K}` : 'Primera recomendación';
+  $('evento-parte').textContent = hechos ? `Última nota revelada · ${hechos}/${K}` : 'Primera del Top-10';
   $('pelicula').textContent = tituloVisible(visible.titulo);
   $('generos').textContent = (visible.generos ?? []).map(g => generosEs[g] ?? g).join(' · ');
   $('estimada').textContent = `${nota.format(visible.estimada)}★`;
   $('real').textContent = hechos ? `${nota.format(visible.real)}★` : 'por revelar';
   mostrarPoster(visible);
+  precargarPosters();
   registro(filas);
   const boton = $('reproducir');
   const simbolo = andando ? 'pausa' : 'play';
