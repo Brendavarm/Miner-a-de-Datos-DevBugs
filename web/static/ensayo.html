@@ -34,6 +34,8 @@
   .barra { min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
   .volver { color: var(--suave); display: inline-flex; align-items: center; gap: 8px; font-size: .86rem; font-weight: 700; text-decoration: none; }
   .volver:hover { color: var(--texto); }
+  .nav-ensayo { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px 15px; }
+  .nav-ensayo a { color: var(--ambar); font-size: .83rem; font-weight: 700; text-underline-offset: 4px; }
   .marca { display: flex; align-items: center; gap: 8px; color: var(--ambar); font-weight: 700; font-size: .87rem; }
   .cabecera { border: 1px solid #584575; border-radius: 18px; overflow: hidden; isolation: isolate;
     position: relative; display: grid; align-items: end; padding: 16px 28px 18px; background: #2c2048; }
@@ -181,7 +183,10 @@
 <main>
   <div class="barra">
     <a class="volver" href="/" data-icono="flecha">Volver a la cartelera</a>
-    <span class="marca" data-icono="pelicula">Cartelera MovieLens</span>
+    <nav class="nav-ensayo" aria-label="Más páginas">
+      <a id="enlace-explorar" href="/ensayo/explorar">Explorar MovieLens →</a>
+      <span class="marca" data-icono="pelicula">Cartelera MovieLens</span>
+    </nav>
   </div>
   <header class="cabecera">
     <img id="foto-sala" src="/static/ensayo-sala.webp" alt="" fetchpriority="high">
@@ -1733,6 +1738,7 @@ function dibujar() {
   $('estado-general').textContent = estado[1];
   $('activo').textContent = `Usuario ${c.usuario} · ${tipo === 'tipico' ? 'Caso típico' : 'Peor caso'} · ${c.n_prueba} películas con nota reservada`;
   $('estado').textContent = `${hechos} de ${c.eventos.length} notas reveladas`;
+  $('enlace-explorar').href = `/ensayo/explorar?usuario=${c.usuario}`;
   for (const [indice, paso] of [...$('progreso').children].entries()) {
     const fila = filas[indice];
     const resultado = fila ? (fila.real >= datos.relevante ? 'acierto' : 'bajo') : indice === hechos ? 'actual' : '';
@@ -1789,6 +1795,5 @@ $('regla').textContent = 'Caso típico: aciertos más cercanos a la mediana del 
 window.addEventListener('resize', () => graficos(caso().eventos.slice(0, avance.get(clave()) ?? 0)));
 dibujar();
 </script>
-<script type="module" src="/static/enlace-explorador.js"></script>
 </body>
 </html>

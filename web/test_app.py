@@ -43,6 +43,19 @@ def probar(tmp):
         assert abs(perfil['casos']['tipico']['aciertos'] - perfil['mediana']) <= 0.5
         assert perfil['casos']['peor']['aciertos'] <= perfil['casos']['tipico']['aciertos']
 
+    # Explorador: las mismas notas de prueba, para los 610 usuarios
+    assert c.get('/ensayo/explorar').status_code == 200
+    assert c.get('/api/ensayo/usuarios/9999').status_code == 404
+    res = c.get('/api/ensayo/resumen').get_json()
+    todos = [c.get(f'/api/ensayo/usuarios/{u}').get_json() for u in range(1, res['usuarios'] + 1)]
+    assert sum(u['prueba'] for u in todos) == res['prueba']
+    evaluables = [u['aciertos_top'] / e['k'] for u in todos if u['evaluable']]
+    assert len(evaluables) == e['usuarios_evaluados'] and abs(sum(evaluables) / len(evaluables) - e['p10_global']) < 1e-9
+    for perfil in e['perfiles']:
+        for caso in perfil['casos'].values():
+            filas = todos[caso['usuario'] - 1]['filas']
+            assert [f['id'] for f in filas] == [x['movie_id'] for x in caso['eventos']]
+
     # presentación de una película (pública), sin salir a internet
     llamadas = []
     original = web.buscar_sinopsis

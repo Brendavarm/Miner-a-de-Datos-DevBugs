@@ -48,6 +48,8 @@ La primera vez crea `.venv`, instala `requirements.txt` (unos minutos), te pide 
 
 **Perfiles en directo** (`/ensayo`, enlace «En directo» del menú): para cada perfil de K-Means muestra un usuario típico y el peor caso, y revela la nota real de sus películas de prueba en el orden en que las puso el modelo: primero el Top-10 (la Precision@10 vista usuario por usuario) y después el resto de su lista; los usuarios se eligen con una regla fija (mediana y mínimo de aciertos de cada perfil). Guion para la defensa: [guion_perfiles_en_directo.md](WRANGLER/06_presentacion/guion_perfiles_en_directo.md). Los datos van incrustados en `web/static/ensayo.html`; si se vuelve a entrenar o a ejecutar el cuaderno K-Means, se regeneran con `python web/generar_ensayo.py`.
 
+**Explorar MovieLens** (`/ensayo/explorar`, enlazado desde «Perfiles en directo»): cobertura del dataset, las notas de prueba de cualquiera de los 610 usuarios (estimada y real) y un buscador de las 9.742 películas.
+
 Las pruebas se ejecutan con `python web/test_app.py`.
 
 Los pósters vienen de Wikipedia (IMDb id → Wikidata → imagen del artículo). Sus enlaces están en `web/posters.json`, generado con `python web/obtener_posters.py`; las películas sin póster muestran una portada con su título.

@@ -85,7 +85,7 @@ async function cargarCatalogo(pagina = 1) {
     if (turno !== solicitudCatalogo) return;
     paginaCatalogo = d.pagina;
     $('filas-catalogo').replaceChildren(...d.filas.map(f => filaDe([
-      titulo(f), cantidad(f.usuarios), cantidad(f.notas), cantidad(f.prueba), f.candidata ? 'Cumple' : 'Por debajo',
+      titulo(f), cantidad(f.usuarios), cantidad(f.prueba), f.candidata ? 'Cumple' : 'Por debajo',
     ], 0)));
     $('catalogo-estado').textContent = d.total ? `${cantidad(d.total)} películas encontradas.` : 'No hay películas con esa búsqueda y filtro.';
     paginador('catalogo', d.pagina, d.paginas);
@@ -100,9 +100,13 @@ async function cargarCatalogo(pagina = 1) {
 function mostrarPaginaUsuario(pagina) {
   paginaUsuario = pagina;
   const desde = (pagina - 1) * porPagina;
-  $('filas-usuario').replaceChildren(...usuarioActivo.filas.slice(desde, desde + porPagina).map(f => filaDe([
-    f.puesto, titulo(f), nota(f.estimada), nota(f.real), cantidad(f.usuarios),
-  ], 1)));
+  const {k, evaluable} = usuarioActivo;
+  $('filas-usuario').replaceChildren(...usuarioActivo.filas.slice(desde, desde + porPagina).map(f => {
+    const tr = filaDe([f.puesto, titulo(f), nota(f.estimada), nota(f.real), cantidad(f.usuarios)], 1);
+    tr.dataset.gusto = f.real >= 4 ? 'si' : 'no';
+    if (evaluable && f.puesto <= k) tr.dataset.top = f.puesto === k ? 'ultimo' : 'si';
+    return tr;
+  }));
   paginador('usuario', pagina, Math.max(1, Math.ceil(usuarioActivo.prueba / porPagina)));
 }
 
