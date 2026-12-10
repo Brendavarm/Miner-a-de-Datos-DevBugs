@@ -42,6 +42,14 @@ def probar(tmp):
             assert [x['estimada'] for x in ev] == sorted((x['estimada'] for x in ev), reverse=True)
         assert abs(perfil['casos']['tipico']['aciertos'] - perfil['mediana']) <= 0.5
         assert perfil['casos']['peor']['aciertos'] <= perfil['casos']['tipico']['aciertos']
+    # Función completa: todos los usuarios evaluados, con los mismos promedios que el panel
+    publico = e['usuarios']
+    assert len({u[0] for u in publico}) == len(publico) == e['usuarios_evaluados']
+    promedio = lambda de: sum(map(de, publico)) / len(publico)
+    assert abs(promedio(lambda u: u[2].count('1') / e['k']) - e['p10_global']) < 1e-9
+    assert abs(promedio(lambda u: u[3] / e['k']) - e['p10_popularidad']) < 1e-9
+    assert abs(promedio(lambda u: u[5] / u[4]) - e['p10_azar']) < 1e-9
+    assert all(len(u[2]) == e['k'] for u in publico)
 
     # Mapa de estrenos: una nota por bot, la real cuando existe
     assert c.get('/simulador').status_code == 200
@@ -69,7 +77,13 @@ def probar(tmp):
     for perfil in e['perfiles']:
         for caso in perfil['casos'].values():
             filas = todos[caso['usuario'] - 1]['filas']
-            assert [f['id'] for f in filas] == [x['movie_id'] for x in caso['eventos']]
+            assert [(f['id'], f['generos'], f['poster'], f['real']) for f in filas] == \
+                   [(x['movie_id'], x['generos'], x['poster'], x['real']) for x in caso['eventos']]
+    for uid, grupo_u, top, _, n, gustaron in publico:       # abrir a cualquiera da lo mismo que cuenta la función
+        u = todos[uid - 1]
+        assert ''.join('1' if f['real'] >= e['relevante'] else '0' for f in u['filas'][:e['k']]) == top
+        assert u['prueba'] == n and sum(f['real'] >= e['relevante'] for f in u['filas']) == gustaron
+        assert grupo['perfil'][uid - 1] == grupo_u
 
     # presentación de una película (pública), sin salir a internet
     llamadas = []

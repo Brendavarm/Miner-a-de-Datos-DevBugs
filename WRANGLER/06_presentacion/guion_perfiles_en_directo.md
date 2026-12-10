@@ -28,12 +28,35 @@ Modelo de 64 factores, partición aleatoria con semilla 42 (20.168 notas de prue
 entrenar o a ejecutar el cuaderno K-Means, regenerar con `python web/generar_ensayo.py`: la tabla puede
 cambiar y el script se detiene si algo no coincide con el entrenamiento.
 
+## Función completa (un minuto, se maneja sola)
+
+Es lo primero de la página. Se pulsa **Empezar** una vez: pasan los 389 usuarios evaluados, en un orden
+sorteado con la semilla del modelo, y al final aparece el resultado. Todo son datos reales. Para que
+empiece sola al abrir la página: `/ensayo?auto`. Con ×4 dura unos 15 segundos.
+
+| Momento | Qué decir |
+|---|---|
+| Primeros 12 usuarios (van despacio) | «Cada punto es una persona real. Su columna dice cuántas de las diez películas que el modelo puso primero le gustaron». |
+| Mientras avanza | «Al principio el promedio salta; con más usuarios se estabiliza. La línea amarilla es el modelo, la azul es recomendar lo popular y la punteada, el azar». |
+| Final | «68,15 %: 3,5 puntos más que la popularidad y 13,4 más que el azar». |
+| Los cuatro perfiles | «Donde más ayuda es en Etiquetadores e Intensivos. En los Ocasionales recientes gana solo 5 puntos, porque les gusta casi todo: al azar ya aciertan el 66 %». |
+
+| Perfil | Usuarios evaluados | Modelo | Al azar | Diferencia |
+|---|---:|---:|---:|---:|
+| Ocasionales inactivos | 136 | 63,6 % | 54,6 % | +9,0 |
+| Intensivos de larga trayectoria | 150 | 69,5 % | 48,2 % | +21,3 |
+| Ocasionales recientes con notas altas | 88 | 71,0 % | 66,0 % | +5,0 |
+| Etiquetadores | 15 | 79,3 % | 55,6 % | +23,7 |
+
+**Si piden otro usuario:** escribir su número en **Usuario** (o pulsar un punto) y se abre su lista. Los que
+tienen menos de 10 notas reservadas no entran en la Precision@10, y la página lo avisa.
+
 ## Pasada de 90 segundos
 
 | Tiempo | Acción | Qué decir |
 |---|---|---|
 | 0 a 20 s | Cartelera: entrar y cambiar entre dos personas. | «Esta es la web que usa el modelo entrenado para recomendar diez películas que cada persona todavía no vio». |
-| 20 a 45 s | «En directo», perfil **Ocasionales inactivos**, caso típico (usuario 313). En **Revelar**, pulsar **3** y después otra vez **3**. | Primer grupo: «las tres primeras tuvieron 4 estrellas o más». Segundo grupo, *Rocky*: «el modelo estimó 4,26 y la nota real fue 2: aquí se equivocó por más de dos estrellas». |
+| 20 a 45 s | «En directo», **Ver caso por caso**, perfil **Ocasionales inactivos**, caso típico (usuario 313). En **Revelar**, pulsar **3** y después otra vez **3**. | Primer grupo: «las tres primeras tuvieron 4 estrellas o más». Segundo grupo, *Rocky*: «el modelo estimó 4,26 y la nota real fue 2: aquí se equivocó por más de dos estrellas». |
 | 45 a 65 s | Pulsar **Todas**: se revelan sus 67 películas y quedan a la vista los diez pósters del Top-10. | «Siete de diez, justo la mediana de su perfil. De sus 67 películas le gustó el 48 %, pero en las que el modelo puso primero acierta el 70 %: la curva verde va por encima del azar». |
 | 65 a 90 s | **Peor caso** del mismo perfil (usuario 361) y **Todas**. Termina en 1/10. | «También mostramos dónde falla. Con este usuario el modelo ya era prudente: ninguna predicción pasó de 3,8 estrellas. En los 389 usuarios evaluados la precisión es 68,15 %». |
 
@@ -59,6 +82,12 @@ ellas entre las diez primeras.
   de etiqueta para agrupar los casos.
 - Los avisos aparecen con reglas fijas: error de 1 estrella o más, tres primeros aciertos seguidos,
   resumen al revelar varias notas juntas y resumen al completar el Top-10. ×1 y ×2 solo cambian el ritmo, no el orden.
+
+- **¿El modelo siempre gana al azar?** No: lo supera con 301 usuarios, empata con 32 y pierde con 56. De los
+  empates, 24 tienen exactamente 10 películas reservadas: ahí cualquier orden da el mismo resultado.
+- **¿Los 3,5 puntos sobre la popularidad no son casualidad?** Remuestreando 5.000 veces a los 389 usuarios, la
+  diferencia queda entre 2,2 y 4,7 puntos (intervalo del 95 %, con esta misma partición).
+- Los Etiquetadores evaluados son solo 15: su +23,7 es llamativo, pero con tan pocos hay que tomarlo con cuidado.
 
 ## Origen
 

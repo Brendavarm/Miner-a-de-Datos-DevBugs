@@ -202,7 +202,7 @@ def predecir_prueba(uid, mids):
 
 
 registrar_explorador(app, movies, ratings, json.loads((RESULTADOS / 'mf_numpy.json').read_text()),
-                     predecir_prueba, MIN_RATINGS_RECOMENDABLE, N_RECS)
+                     predecir_prueba, MIN_RATINGS_RECOMENDABLE, N_RECS, POSTERS)
 registrar_contagio(app, ratings, estimar_todos, ficha, u_idx)
 
 
