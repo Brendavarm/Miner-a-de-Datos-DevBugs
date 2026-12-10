@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de estrenos · Cartelera MovieLens</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/static/estrenos.css">
+<script type="module" src="/static/estrenos.js"></script>
+</head>
+<body>
+<main>
+  <nav class="barra" aria-label="Demostraciones">
+    <a href="/ensayo">← Perfiles en directo</a>
+    <a class="marca" href="/">Cartelera MovieLens</a>
+  </nav>
+  <header class="cabecera">
+    <div>
+      <p class="categoria">Escenario simulado</p>
+      <h1>Mapa de estrenos</h1>
+      <p>Activa una preventa y compara la respuesta de seis sedes a lo largo del estreno.</p>
+    </div>
+    <div class="fecha">
+      <span id="fase">Preventa</span>
+      <strong id="fecha-actual"></strong>
+      <small id="distancia"></small>
+    </div>
+  </header>
+  <div class="panel cronologia">
+    <div class="transporte" role="group" aria-label="Reproducción">
+      <button id="reproducir" class="principal">▶ Avanzar</button>
+      <button id="siguiente" aria-label="Avanzar un día">+1 día</button>
+      <div class="velocidades" role="group" aria-label="Velocidad">
+        <button id="velocidad-1" aria-pressed="true" aria-label="Velocidad 1×">×1</button>
+        <button id="velocidad-2" aria-pressed="false" aria-label="Velocidad 2×">×2</button>
+      </div>
+      <button id="reiniciar">Reiniciar</button>
+    </div>
+    <div class="pista">
+      <label for="dia" class="solo-lector">Día de la simulación</label>
+      <input id="dia" type="range" min="0" max="16" value="0">
+      <div class="hitos">
+        <button data-dia="-6">Inicio preventa</button>
+        <button data-dia="0">Estreno</button>
+        <button data-dia="7">Día +7</button>
+      </div>
+    </div>
+  </div>
+  <div class="zona">
+    <section class="panel mapa-panel" aria-labelledby="mapa-titulo">
+      <div class="panel-cabecera">
+        <div><h2 id="mapa-titulo">Sedes en el mapa</h2><p>El tamaño indica las entradas vendidas hasta la fecha.</p></div>
+        <button id="todas" aria-pressed="true">Todas las sedes</button>
+      </div>
+      <div class="mapa" id="mapa">
+        <canvas id="mapa-base" aria-hidden="true"></canvas>
+        <div id="marcadores" role="group" aria-label="Seleccionar una sede"></div>
+      </div>
+      <div id="mapa-error" class="nota" hidden>El fondo del mapa no cargó. Puedes comparar desde la lista de sedes.</div>
+      <div class="mapa-pie">
+        <div class="leyenda"><span>Actividad</span><span class="rosa">Estreno al 85 % o más</span></div>
+        <span class="geografia">Geografía: <a href="https://www.naturalearthdata.com/downloads/110m-physical-vectors/">Natural Earth</a></span>
+      </div>
+      <div id="lista-sedes" class="lista-sedes" role="group" aria-label="Lista de sedes"></div>
+    </section>
+    <section class="panel campana" aria-labelledby="campana-titulo">
+      <div class="panel-cabecera"><div><h2 id="campana-titulo">Campaña de preventa</h2><p>Comparación con el mismo escenario sin campaña.</p></div></div>
+      <form id="plan">
+        <label for="producto">Producto en promoción</label>
+        <select id="producto">
+          <option value="entradas">Entradas de estreno</option>
+          <option value="combo">Combo de palomitas</option>
+          <option value="mixta">Entradas + combo</option>
+        </select>
+        <label for="objetivo">Sede objetivo</label>
+        <select id="objetivo"><option value="lapaz">La Paz</option><option value="todas">Todas las sedes</option></select>
+        <label for="intensidad">Intensidad hipotética <output id="nivel" for="intensidad">30 %</output></label>
+        <input id="intensidad" type="range" min="0" max="60" step="5" value="30">
+        <label for="estreno">Fecha de estreno</label>
+        <input id="estreno" type="date" value="2026-12-18" min="2000-01-01" max="2099-12-31" required>
+        <button class="principal" type="submit">Aplicar y volver al inicio</button>
+      </form>
+      <p class="nota" id="plan-activo" role="status"></p>
+    </section>
+  </div>
+  <div class="seccion-cabecera"><h2 id="alcance">Comparación global</h2><p id="corte"></p></div>
+  <div class="metricas" aria-label="Métricas acumuladas">
+    <div class="panel metrica"><span>Entradas</span><strong id="entradas"></strong><small id="entradas-base"></small></div>
+    <div class="panel metrica"><span>Combos</span><strong id="combos"></strong><small id="combos-base"></small></div>
+    <div class="panel metrica"><span>Ocupación del estreno</span><strong id="ocupacion"></strong><small id="ocupacion-base"></small></div>
+  </div>
+  <div class="graficos">
+    <section class="panel grafico"><h2>Entradas por fecha</h2><p>Ventas acumuladas</p><canvas id="grafico-entradas" role="img" aria-label="Entradas acumuladas, con y sin campaña"></canvas></section>
+    <section class="panel grafico"><h2>Combos por fecha</h2><p>Ventas acumuladas</p><canvas id="grafico-combos" role="img" aria-label="Combos acumulados, con y sin campaña"></canvas></section>
+    <section class="panel eventos"><h2>Eventos de la simulación</h2><ol id="eventos"></ol></section>
+  </div>
+  <div class="leyenda series"><span>Con campaña</span><span class="base">Sin campaña</span></div>
+  <details class="panel metodologia">
+    <summary>Ver fechas, conteos y reglas del escenario</summary>
+    <div class="scroll">
+      <table>
+        <caption id="tabla-caption"></caption>
+        <thead><tr><th scope="col">Fecha</th><th scope="col">Entradas base</th><th scope="col">Entradas campaña</th><th scope="col">Combos base</th><th scope="col">Combos campaña</th></tr></thead>
+        <tbody id="tabla-fechas"></tbody>
+      </table>
+    </div>
+    <p>La preventa reserva asientos para el estreno. Las ventas posteriores respetan el aforo de cada día. Los combos se cuentan al comprarlos y salen del inventario de toda la campaña.</p>
+    <p>La intensidad aumenta el interés hipotético por entradas y, para combos, ajusta la proporción de compradores que añade ese producto. Las dos curvas usan la misma demanda de partida. Son escenarios ilustrativos, sin taquilla observada ni estimaciones causales.</p>
+  </details>
+</main>
+<footer>DevBugs · Los resultados del recomendador se consultan en <a href="/ensayo">Perfiles en directo</a>.</footer>
+</body>
+</html>
