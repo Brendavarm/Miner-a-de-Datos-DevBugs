@@ -238,6 +238,11 @@ def explorar_ensayo():
     return send_from_directory(app.static_folder, 'explorador-ensayo.html')
 
 
+@app.get('/simulador')
+def simulador():
+    return send_from_directory(app.static_folder, 'estrenos.html')
+
+
 @app.get('/api/publico')
 def publico():
     return jsonify(PUBLICO)

@@ -50,6 +50,8 @@ La primera vez crea `.venv`, instala `requirements.txt` (unos minutos), te pide 
 
 **Explorar MovieLens** (`/ensayo/explorar`, enlazado desde «Perfiles en directo»): cobertura del dataset, las notas de prueba de cualquiera de los 610 usuarios (estimada y real) y un buscador de las 9.742 películas.
 
+**Mapa de estrenos** (`/simulador`, enlazado desde «Perfiles en directo»): permite comparar campañas hipotéticas de preventa por sede y fecha con un escenario base. Las cifras de entradas, aforo e inventario son simuladas. El mapa utiliza la cartografía de Natural Earth y sus archivos se sirven desde `web/static/`.
+
 Las pruebas se ejecutan con `python web/test_app.py`.
 
 Los pósters vienen de Wikipedia (IMDb id → Wikidata → imagen del artículo). Sus enlaces están en `web/posters.json`, generado con `python web/obtener_posters.py`; las películas sin póster muestran una portada con su título.
