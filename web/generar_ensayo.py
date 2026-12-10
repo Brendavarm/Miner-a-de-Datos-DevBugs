@@ -33,6 +33,7 @@ DATOS = RAIZ / 'anexo_ml-latest-small' / 'ml-latest-small'
 RESULTADOS = RAIZ / 'WRANGLER' / '04_modelado' / 'resultados'
 CLUSTERS = RAIZ / 'anexo_ml-latest-small' / 'output_kmeans' / 'usuarios_clusters.csv'
 PAGINA = Path(__file__).parent / 'static' / 'ensayo.html'
+PERFILES_JSON = Path(__file__).parent / 'static' / 'contagio-perfiles.json'  # para el mapa de estrenos
 POSTERS = Path(__file__).parent / 'posters.json'
 
 TOP_K = 10
@@ -158,6 +159,9 @@ def incrustar(datos):
 if __name__ == '__main__':
     datos = generar()
     incrustar(datos)
+    grupo = pd.read_csv(CLUSTERS).sort_values('userId')['Cluster']
+    PERFILES_JSON.write_text(json.dumps({'nombres': [n for n, _ in PERFILES.values()], 'perfil': grupo.tolist()},
+                                        ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
     print(f"Precision@10 global {datos['p10_global']:.2%} (al azar {datos['p10_azar']:.2%}) en {datos['usuarios_evaluados']} usuarios "
           f"(modelo de {datos['factores']} factores, commit {datos['commit']})")
     for p in datos['perfiles']:

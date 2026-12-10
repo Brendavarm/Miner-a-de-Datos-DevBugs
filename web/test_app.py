@@ -43,6 +43,17 @@ def probar(tmp):
         assert abs(perfil['casos']['tipico']['aciertos'] - perfil['mediana']) <= 0.5
         assert perfil['casos']['peor']['aciertos'] <= perfil['casos']['tipico']['aciertos']
 
+    # Mapa de estrenos: una nota por bot, la real cuando existe
+    assert c.get('/simulador').status_code == 200
+    assert c.get('/api/simulador/99999999').status_code == 404
+    peli = c.get('/api/simulador/2571').get_json()
+    grupo = json.loads(c.get('/static/contagio-perfiles.json').get_data(as_text=True))
+    assert len(peli['notas']) == len(peli['actividad']) == len(grupo['perfil']) == web.ratings.userId.nunique()
+    assert all(.5 <= n <= 5 for n in peli['notas'])
+    real = web.ratings[web.ratings.movieId == 2571].set_index('userId')['rating']
+    usuarios = sorted(web.ratings.userId.unique())
+    assert all(peli['notas'][usuarios.index(u)] == v for u, v in real.items()) and len(real) == peli['reales']
+
     # Explorador: las mismas notas de prueba, para los 610 usuarios
     assert c.get('/ensayo/explorar').status_code == 200
     assert c.get('/api/ensayo/usuarios/9999').status_code == 404

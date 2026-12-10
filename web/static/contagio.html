@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mapa de estrenos · Cartelera MovieLens</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/static/contagio.css">
+<script type="module" src="/static/contagio.js"></script>
+</head>
+<body>
+<main>
+  <nav class="barra" aria-label="Más páginas">
+    <a href="/ensayo">← Perfiles en directo</a>
+    <a class="marca" href="/">Cartelera MovieLens</a>
+  </nav>
+  <header class="cabecera">
+    <div>
+      <p class="categoria">Escenario simulado</p>
+      <h1>Mapa de estrenos</h1>
+      <p>610 bots, uno por cada usuario de MovieLens. El que ve la película y le gusta se la recomienda a otros.</p>
+    </div>
+    <div class="reloj">
+      <span id="estado">Cargando…</span>
+      <strong id="dia">Día 0</strong>
+    </div>
+  </header>
+
+  <div class="panel mandos">
+    <form id="buscar">
+      <label for="pelicula">Película</label>
+      <input id="pelicula" type="search" list="opciones" autocomplete="off" placeholder="Busca otra película">
+      <datalist id="opciones"></datalist>
+      <button type="submit">Elegir</button>
+    </form>
+    <div id="sugeridas" class="grupo" role="group" aria-label="Películas sugeridas"></div>
+    <div class="grupo transporte" role="group" aria-label="Reproducción">
+      <button id="jugar" class="principal" disabled>▶ Empezar</button>
+      <button id="reiniciar" disabled>Reiniciar</button>
+      <button class="vel" data-vel="1" aria-pressed="true">×1</button>
+      <button class="vel" data-vel="2" aria-pressed="false">×2</button>
+      <button class="vel" data-vel="4" aria-pressed="false">×4</button>
+    </div>
+    <div class="grupo opciones">
+      <label><input type="checkbox" id="piloto" checked> Piloto automático</label>
+      <label><input type="checkbox" id="seguido"> Al terminar, otra película</label>
+    </div>
+  </div>
+
+  <div class="zona">
+    <section class="panel mapa-panel" aria-labelledby="mapa-titulo">
+      <h2 id="mapa-titulo" class="solo-lector">Mapa de la simulación</h2>
+      <div class="mapa" id="mapa">
+        <canvas id="mapa-base" aria-hidden="true"></canvas>
+        <canvas id="mapa-bots" role="img" aria-label="Cada punto es un bot"></canvas>
+        <div id="ciudades" role="group" aria-label="Promocionar en una ciudad"></div>
+      </div>
+      <div class="pie">
+        <div class="leyenda">
+          <span class="e0">Sin verla</span><span class="e1">La recomienda</span><span class="e3">Le gustó, ya no habla de ella</span><span class="e2">La vio y no le gustó</span>
+        </div>
+        <span class="nota">Geografía: <a href="https://www.naturalearthdata.com/downloads/110m-physical-vectors/">Natural Earth</a></span>
+      </div>
+    </section>
+
+    <section class="panel ficha" aria-labelledby="titulo">
+      <div class="peli">
+        <img id="poster" alt="" hidden>
+        <div>
+          <h2 id="titulo">…</h2>
+          <p id="gusto" class="nota"></p>
+        </div>
+      </div>
+      <div id="marcha">
+      <div class="erre"><strong id="erre">–</strong><p id="erre-texto"></p></div>
+      <dl class="metricas">
+        <div><dt>Interés hoy</dt><dd id="interes">–</dd></div>
+        <div><dt>La vieron</dt><dd id="vistas">–</dd></div>
+      </dl>
+      <div class="rivales">
+        <p><span>Otros estrenos le quitan público</span><b id="rivales">0 %</b></p>
+        <div class="riel"><i id="rivales-barra"></i></div>
+      </div>
+      <p class="promos"><span>Promociones</span> <b id="promos"></b></p>
+      <p class="nota" id="promos-texto"></p>
+      </div>
+      <div id="final" class="final" role="status" hidden>
+        <h3 id="final-titulo"></h3>
+        <p id="final-motivo"></p>
+        <dl id="final-datos"></dl>
+        <div class="grupo">
+          <button id="suerte">Con otra suerte</button>
+          <span id="final-cuenta"></span>
+        </div>
+      </div>
+      <p id="mensaje" class="nota" role="status"></p>
+    </section>
+  </div>
+
+  <div class="graficos">
+    <section class="panel" aria-labelledby="g1">
+      <h2 id="g1">Interés por día <small>simulado</small></h2>
+      <p class="nota">Cuánto se habla de ella: 100 % sería que los 610 bots la acabaran de ver y la recomendaran.</p>
+      <div class="lienzo"><canvas id="g-interes" role="img" aria-label="Interés por la película a lo largo de los días"></canvas><div id="globo" class="globo" hidden></div></div>
+    </section>
+    <section class="panel" aria-labelledby="g2">
+      <h2 id="g2">Quién la vio, por perfil <small>simulado</small></h2>
+      <p class="nota">Los mismos colores del mapa. Los perfiles son los de K-Means.</p>
+      <div id="perfiles"></div>
+    </section>
+    <section class="panel" aria-labelledby="g3">
+      <h2 id="g3">Qué va pasando</h2>
+      <ol id="eventos" aria-live="polite"></ol>
+    </section>
+  </div>
+
+  <details class="panel reglas">
+    <summary>Cómo funciona y qué es supuesto</summary>
+    <div class="dos">
+      <div>
+        <h3>Sale de los datos</h3>
+        <ul>
+          <li>Cada bot es un usuario real de MovieLens, con su perfil de K-Means.</li>
+          <li>A quién le gusta: su nota real si calificó la película; si no, la que estima el modelo del proyecto. Con 4★ o más, la recomienda.</li>
+          <li>Cuánto habla de cine: según cuántas películas calificó.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Es un supuesto</h3>
+        <ul id="supuestos"></ul>
+      </div>
+    </div>
+    <p>Inspirado en <em>Plague Inc.</em>: el mundo avanza solo, un número R decide si algo se propaga y hay viajes y sucesos al azar. En el juego nadie se recupera; aquí el interés se apaga solo, con un olvido exponencial como el de <a href="https://arxiv.org/abs/1612.03085">los modelos epidemiológicos de taquilla</a>. No predice público ni ventas reales.</p>
+    <h3>Datos por día</h3>
+    <div class="scroll"><table><thead><tr><th scope="col">Día</th><th scope="col">Interés</th><th scope="col">La vieron</th><th scope="col">Otros estrenos</th></tr></thead><tbody id="tabla"></tbody></table></div>
+  </details>
+</main>
+<footer>DevBugs · Escenario simulado: los resultados reales del recomendador están en <a href="/ensayo">Perfiles en directo</a>.</footer>
+</body>
+</html>
