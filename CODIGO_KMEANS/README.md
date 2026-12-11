@@ -166,7 +166,7 @@ La lista completa, con el perfil de los 610 usuarios, está en [`perfiles_usuari
 
 **Aplicación web.** Los perfiles se ven en la web *Cartelera MovieLens* (Flask), en la sección «En directo».
 
-**Complemento.** K-Means describe a los usuarios, pero no predice. Para eso se entrenó además un **árbol de decisión**, que estima si una película le gustará a alguien (4 estrellas o más): acierta el 70,8 %, frente al 51,8 % de responder siempre lo mismo.
+**Complemento.** K-Means describe a los usuarios, pero no predice. Para eso se entrenó además un **árbol de decisión**, que estima si una película le gustará a alguien (4 estrellas o más): acierta el 70,8 %, frente al 51,8 % de responder siempre lo mismo. Sus ecuaciones están explicadas en el [anexo](#anexo-las-ecuaciones-del-árbol-de-decisión).
 
 ---
 
@@ -178,6 +178,195 @@ La lista completa, con el perfil de los 610 usuarios, está en [`perfiles_usuari
 4. **Límite:** los grupos se superponen (silueta de 0,210). Describen tendencias, no categorías exactas.
 
 > Sin saber su edad ni su país, la forma de calificar bastó para conocer a los usuarios.
+
+---
+
+## Anexo: las ecuaciones del árbol de decisión
+
+Un árbol de decisión **no tiene una sola ecuación**, como la de una recta ($y = a x + b$). Funciona con reglas del tipo «si… entonces». Su matemática son cinco pasos encadenados:
+
+1. definir qué se predice;
+2. preparar los datos de entrada;
+3. calcular una probabilidad;
+4. decidir con un punto de corte;
+5. medir los aciertos.
+
+Los números de este anexo salen del árbol de la web (`web/arbol.py`), con las 20.164 calificaciones de prueba.
+
+### A.1 Qué se predice
+
+Cada calificación se convierte en un «sí» o un «no»:
+
+$$
+y = \begin{cases} 1 & \text{si la calificación es de 4 estrellas o más (Me gusta)} \\ 0 & \text{si es menor (No me gusta)} \end{cases}
+$$
+
+En los datos, el 48,2 % de las calificaciones son «Me gusta».
+
+### A.2 La entrada principal: la tasa suavizada
+
+El árbol se fija sobre todo en dos datos:
+
+- la **tasa de la persona**, que pesa un 64 %: qué tan seguido le gustan las películas que ve;
+- la **tasa de la película**, que pesa un 35 %: qué tan seguido le gusta a la gente.
+
+Las dos se calculan con la misma fórmula:
+
+$$
+\text{tasa} = \frac{s + K \cdot g}{n + K}
+$$
+
+| Símbolo | Significado | Valor |
+|:-:|---|---|
+| $n$ | Cuántas películas calificó la persona (o cuántas personas calificaron la película) | Depende del caso |
+| $s$ | Cuántas de esas calificaciones fueron «Me gusta» | Depende del caso |
+| $g$ | Tasa general de «Me gusta» de todos los datos | 0,482 |
+| $K$ | Peso de la tasa general: funciona como 10 votos «imaginarios» con la tasa general | 10 |
+
+**Ejemplo.** Una persona calificó 20 películas y le gustaron 15:
+
+$$
+\text{sin suavizar: } \frac{15}{20} = 0{,}75 \qquad\qquad \text{suavizada: } \frac{15 + 10 \cdot 0{,}482}{20 + 10} = \frac{19{,}82}{30} = 0{,}661
+$$
+
+**¿Por qué suavizar?** Si alguien calificó una sola película y le gustó, sin suavizar tendría tasa $1/1 = 1$, es decir, «le gusta todo», y eso con un solo dato. Suavizada queda en $(1 + 4{,}82) / 11 = 0{,}53$, cerca de la tasa general.
+
+Con pocos datos, la tasa se queda cerca del promedio. Con muchos datos, manda la historia real de la persona.
+
+### A.3 La probabilidad que entrega el árbol
+
+El árbol reparte las calificaciones de entrenamiento en **64 hojas**, que son grupos definidos por reglas. Por ejemplo: «tasa de la persona mayor que 0,488 y tasa de la película mayor que 0,6».
+
+Para una calificación nueva $x$, el árbol busca en qué hoja cae. Devuelve la proporción de «Me gusta» que hubo en esa hoja durante el entrenamiento:
+
+$$
+p(x) = \frac{\text{número de Me gusta en la hoja de } x}{\text{número de calificaciones en esa hoja}}
+$$
+
+Escrita como una sola fórmula, es una **función por tramos**. A cada hoja $h$ le corresponde su propia proporción $p_h$:
+
+$$
+p(x) = \sum_{h=1}^{64} p_h \cdot \mathbf{1}\left[\, x \in \text{hoja } h \,\right]
+$$
+
+$\mathbf{1}[\dots]$ vale 1 si la condición se cumple y 0 si no. Por eso, de los 64 términos de la suma solo uno queda vivo: el de la hoja donde cae $x$.
+
+**Ejemplo del informe.** La persona 477 con la película 356 cae en una hoja donde al 82,4 % le gustó. Por eso $p = 0{,}824$.
+
+#### Cómo elige el árbol sus reglas: el índice de Gini
+
+El índice de Gini mide qué tan **mezclado** está un grupo. Si $p$ es la proporción de «Me gusta» del grupo:
+
+$$
+G = 1 - p^2 - (1 - p)^2 = 2\,p\,(1 - p)
+$$
+
+- $G = 0$: el grupo es puro. A todos les gustó, o a nadie.
+- $G = 0{,}5$: el grupo está mezclado mitad y mitad.
+
+Al empezar, con todos los datos juntos, $G = 2 \cdot 0{,}482 \cdot 0{,}518 \approx 0{,}499$: casi lo más mezclado posible.
+
+En cada paso, el árbol prueba todos los cortes posibles. Para cada uno calcula el Gini promedio de los dos lados, ponderado por su tamaño:
+
+$$
+G_{\text{corte}} = \frac{n_{\text{izq}}}{n}\, G_{\text{izq}} + \frac{n_{\text{der}}}{n}\, G_{\text{der}}
+$$
+
+Se queda con el corte que deja el $G_{\text{corte}}$ más bajo, es decir, los grupos más «puros». El primer corte elegido fue: tasa de la persona $\le 0{,}488$.
+
+El árbol deja de dividir cuando se cumple alguna de estas dos condiciones:
+
+- llega a 6 niveles de profundidad;
+- una división dejaría alguna hoja con menos de 100 calificaciones.
+
+### A.4 La decisión: el punto de corte
+
+La probabilidad se convierte en un veredicto comparándola con un punto de corte $c$:
+
+$$
+\hat{y} = \begin{cases} 1 \; (\text{Me gusta}) & \text{si } p(x) > c \\ 0 \; (\text{No me gusta}) & \text{si } p(x) \le c \end{cases}
+$$
+
+La web usa $c = 0{,}5$. La diapositiva 6 propone subirlo a $c = 0{,}60$: recomendar solo cuando el árbol está más seguro.
+
+### A.5 Cómo se mide: la matriz de confusión
+
+Cada calificación de prueba cae en una de cuatro casillas:
+
+| | Le gustó ($y = 1$) | No le gustó ($y = 0$) |
+|---|:-:|:-:|
+| **El árbol dijo Me gusta** ($\hat{y} = 1$) | VP: verdadero positivo | FP: falso positivo |
+| **El árbol dijo No me gusta** ($\hat{y} = 0$) | FN: falso negativo | VN: verdadero negativo |
+
+Conteos reales, con $N = 20.164$ calificaciones de prueba:
+
+| Casilla | $c = 0{,}5$ | $c = 0{,}6$ |
+|---|--:|--:|
+| VP: recomendó y gustó | 6.759 | 5.543 |
+| FP: recomendó y **no** gustó (mala recomendación) | 2.923 | 1.942 |
+| FN: no recomendó y sí gustó | 2.955 | 4.171 |
+| VN: no recomendó y no gustó | 7.527 | 8.508 |
+
+#### Exactitud: de todas las respuestas, cuántas acertó
+
+$$
+\text{Exactitud} = \frac{VP + VN}{N}
+$$
+
+$$
+c = 0{,}5: \;\; \frac{6.759 + 7.527}{20.164} = 70{,}8\,\% \qquad\qquad c = 0{,}6: \;\; \frac{5.543 + 8.508}{20.164} = 69{,}7\,\%
+$$
+
+#### Línea base: responder siempre «No me gusta», sin modelo
+
+$$
+\text{Línea base} = \frac{VN + FP}{N} = \frac{10.450}{20.164} = 51{,}8\,\%
+$$
+
+El árbol supera a la línea base por $70{,}8 - 51{,}8 = 19$ puntos.
+
+#### Precisión: de lo que recomendó, cuánto gustó
+
+$$
+\text{Precisión} = \frac{VP}{VP + FP}
+$$
+
+$$
+c = 0{,}5: \;\; \frac{6.759}{9.682} = 69{,}8\,\% \qquad\qquad c = 0{,}6: \;\; \frac{5.543}{7.485} = 74{,}1\,\%
+$$
+
+#### Sensibilidad (recall): de lo que gustó, cuánto recomendó
+
+$$
+\text{Sensibilidad} = \frac{VP}{VP + FN}
+$$
+
+$$
+c = 0{,}5: \;\; \frac{6.759}{9.714} = 69{,}6\,\% \qquad\qquad c = 0{,}6: \;\; \frac{5.543}{9.714} = 57{,}1\,\%
+$$
+
+### A.6 Qué se gana y qué se pierde con el corte 0,60
+
+Las malas recomendaciones bajan un 34 %:
+
+$$
+\text{Reducción de FP} = \frac{FP_{0,5} - FP_{0,6}}{FP_{0,5}} = \frac{2.923 - 1.942}{2.923} = \frac{981}{2.923} = 33{,}6\,\% \approx 34\,\%
+$$
+
+| Medida | $c = 0{,}5$ | $c = 0{,}6$ | Cambio |
+|---|--:|--:|---|
+| Exactitud | 70,8 % | 69,7 % | Baja 1,1 puntos |
+| Precisión | 69,8 % | 74,1 % | Sube 4,3 puntos |
+| Sensibilidad | 69,6 % | 57,1 % | Baja 12,5 puntos |
+| Malas recomendaciones (FP) | 2.923 | 1.942 | 981 menos |
+| Buenas recomendaciones (VP) | 6.759 | 5.543 | 1.216 menos |
+
+**Lectura.** Subir el corte hace al árbol más exigente:
+
+- recomienda menos películas, pero acierta más en las que recomienda (sube la precisión);
+- a cambio, deja fuera algunas películas que sí habrían gustado (baja la sensibilidad).
+
+En una lista corta de recomendaciones conviene más no equivocarse que cubrirlo todo, porque siempre sobran candidatas para llenar la lista.
 
 ---
 
