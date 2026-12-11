@@ -2,7 +2,7 @@
 
 IMDb id (links.csv) → Wikidata (P345) → artículo de Wikipedia en inglés → imagen principal del artículo.
 No necesita cuenta ni clave. Se ejecuta una vez (tarda unos minutos):  .venv/bin/python web/obtener_posters.py
-Las imágenes no se descargan: la web enlaza a upload.wikimedia.org.
+Aquí solo se guardan los enlaces: las imágenes las baja y las guarda la web (web/posters.py), de una en una.
 """
 import json
 import sys

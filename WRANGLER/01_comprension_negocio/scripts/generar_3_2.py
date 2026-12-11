@@ -6,7 +6,7 @@ de la fase de Comprensión del Negocio — CRISP-DM.
 
 Genera dos imágenes resumidas para la presentación:
   1. Qué tarea es y por qué se descartan las demás.
-  2. Qué predice exactamente el modelo (la salida es un número, no una etiqueta).
+  2. Qué predice exactamente el modelo (la salida es una etiqueta: le gusta o no le gusta).
 """
 from pathlib import Path
 import numpy as np
@@ -35,18 +35,18 @@ plt.rcParams.update({
 def grafico_tipo_de_tarea():
     """Checklist visual: qué se marca y por qué se descarta el resto."""
     opciones = [
-        ("Clasificación Supervisada", "no",
-         "Predeciría una etiqueta ('le gusta' / 'no le gusta').\nAquí predecimos la nota; clasificar es una tarea complementaria."),
-        ("Regresión / Predicción Numérica", "si",
-         "La salida es un número de 0,5 a 5 estrellas.\nSe evalúa con RMSE y MAE, métricas de regresión."),
+        ("Clasificación Supervisada", "si",
+         "Predice una etiqueta: le_gusta = 1 (4★ o más) o 0. Modelo principal:\nárbol de decisión, evaluado con exactitud y AUC."),
+        ("Regresión / Predicción Numérica", "aux",
+         "Complemento: la factorización matricial de la web estima las\nestrellas (RMSE, MAE) para ordenar miles de películas."),
         ("Agrupamiento / Clustering", "aux",
-         "Puede apoyar: agrupar usuarios parecidos para\nformar vecindarios. Es un medio, no el objetivo."),
+         "Complemento: K-Means agrupa a los 610 usuarios en cuatro\nperfiles para describirlos. Es un medio, no el objetivo."),
         ("Reglas de Asociación", "no",
          "Sería 'quien vio A también vio B'. Solo usa si vio o no\nla película, y desperdicia la nota de 0,5 a 5."),
         ("Detección de Anomalías", "no",
          "Serviría para detectar votos falsos, pero no es\nel objetivo del proyecto."),
         ("Otra: Sistemas de Recomendación\n(Filtrado Colaborativo)", "si",
-         "Es el nombre propio de esta tarea dentro de la minería\nde datos: predecir preferencias en una matriz usuario-ítem."),
+         "Es el contexto del proyecto: predecir si una película\ngustará sirve para decidir cuál recomendar."),
     ]
 
     fig, ax = plt.subplots(figsize=(13, 8.6))
@@ -83,7 +83,7 @@ def grafico_tipo_de_tarea():
     ax.set_title("3.2  Tipo de Tarea de Minería de Datos", fontsize=17,
                  fontweight="bold", color=C_TINTA, loc="left", pad=32)
     ax.text(0, 1.005,
-            "Sistema de recomendación de películas por filtrado colaborativo (MovieLens ml-latest-small)",
+            "Árbol de decisión para predecir la preferencia de los usuarios (MovieLens ml-latest-small)",
             transform=ax.transAxes, fontsize=11, color=C_T2, va="bottom")
     fig.tight_layout()
     fig.savefig(SALIDA / "3_2_tipo_de_tarea.png")
@@ -93,13 +93,13 @@ def grafico_tipo_de_tarea():
 
 def grafico_que_predice():
     """
-    Hace tangible por qué es regresión: la salida es un número continuo.
+    Hace tangible por qué es clasificación: la salida es una etiqueta.
     Panel izquierdo: la celda vacía que hay que rellenar.
-    Panel derecho: la variable objetivo real, con su rango y su media.
+    Panel derecho: las estrellas reales, divididas en las dos clases de le_gusta.
     """
     ratings = pd.read_csv(DATOS)
     dist = ratings.rating.value_counts().sort_index()
-    media = ratings.rating.mean()
+    gusta = (ratings.rating >= 4).mean()
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.4, 5.6),
                                    gridspec_kw={"width_ratios": [1.15, 1]})
@@ -139,26 +139,31 @@ def grafico_que_predice():
 
     ax1.annotate("", xy=(9.3, 1.86), xytext=(8.8, 1.86),
                  arrowprops=dict(arrowstyle="-|>", color=C_AUX, linewidth=2.2))
-    ax1.text(9.45, 1.86, "4,2 ★", fontsize=17, fontweight="bold", color=C_AUX, va="center")
-    ax1.text(5.0, 0.55, "El modelo rellena los huecos: dice qué nota daría cada usuario\n"
-             "a una película que todavía no ha calificado.",
+    ax1.text(9.45, 1.86, "¿Me gusta?", fontsize=15, fontweight="bold", color=C_AUX, va="center")
+    ax1.text(5.0, 0.55, "El modelo responde si a cada usuario le gustará\n"
+             "una película que todavía no ha calificado.",
              ha="center", fontsize=10.5, color=C_T2, linespacing=1.4)
     ax1.set_title("Qué predice el modelo", fontsize=13.5, fontweight="bold",
                   color=C_TINTA, loc="left", pad=14)
 
-    # ---- Panel derecho: la variable objetivo es numérica -------------------
+    # ---- Panel derecho: la variable objetivo tiene dos clases ---------------
     valores = dist.index.to_list()
     conteos = dist.to_list()
     total = sum(conteos)
-    ax2.bar(valores, conteos, width=0.4, color=C_SI, zorder=3, linewidth=0)
+    ax2.bar(valores, conteos, width=0.4, color=[C_SI if v >= 4 else C_AUX for v in valores],
+            zorder=3, linewidth=0)
     for v, c in zip(valores, conteos):
         ax2.text(v, c, f"{100*c/total:.0f}%", ha="center", va="bottom",
                  fontsize=8, color=C_T2)
-    ax2.axvline(media, color=C_AUX, linestyle="--", linewidth=1.8, zorder=4)
-    ax2.text(media - 0.08, ax2.get_ylim()[1] * 0.98, f"media {media:.2f} ",
+    ax2.axvline(3.75, color=C_TINTA, linestyle="--", linewidth=1.4, zorder=4)
+    techo = max(conteos) * 1.35
+    ax2.set_ylim(0, techo)
+    ax2.text(3.65, techo * 0.98, f"No me gusta\n{1 - gusta:.1%}".replace(".", ","),
              ha="right", va="top", fontsize=10.5, fontweight="bold", color=C_AUX)
+    ax2.text(3.85, techo * 0.98, f"Me gusta\n{gusta:.1%}".replace(".", ","),
+             ha="left", va="top", fontsize=10.5, fontweight="bold", color=C_SI)
 
-    ax2.set_title("La variable objetivo es un número", fontsize=13.5,
+    ax2.set_title("La variable objetivo tiene dos clases", fontsize=13.5,
                   fontweight="bold", color=C_TINTA, loc="left", pad=14)
     ax2.set_xlabel("Calificación (0,5 a 5 estrellas)", fontsize=10.5, color=C_T2)
     ax2.set_ylabel("Nº de calificaciones", fontsize=10.5, color=C_T2)
@@ -172,15 +177,15 @@ def grafico_que_predice():
     ax2.grid(axis="y", color=C_GRILLA, linewidth=0.8, zorder=0)
     ax2.set_axisbelow(True)
 
-    fig.suptitle("Por qué es Regresión y no Clasificación", fontsize=16,
+    fig.suptitle("Por qué es Clasificación", fontsize=16,
                  fontweight="bold", color=C_TINTA, y=1.10)
     fig.text(0.5, 1.035,
-             "Se predice un valor continuo (4,2 estrellas), no una etiqueta ('le gusta' / 'no le gusta')",
+             "Se predice una etiqueta, le_gusta (4★ o más = Me gusta), no la cantidad de estrellas",
              ha="center", fontsize=10.5, color=C_T2)
     fig.tight_layout()
-    fig.savefig(SALIDA / "3_2_por_que_regresion.png")
+    fig.savefig(SALIDA / "3_2_por_que_clasificacion.png")
     plt.close(fig)
-    print("  [ok] 3_2_por_que_regresion.png")
+    print("  [ok] 3_2_por_que_clasificacion.png")
 
 
 if __name__ == "__main__":

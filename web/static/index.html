@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cartelera MovieLens</title>
-  <meta name="description" content="Las cifras del dataset MovieLens y recomendaciones de películas con el modelo del proyecto DevBugs.">
+  <meta name="description" content="Las cifras del dataset MovieLens y predicciones del árbol de decisión del proyecto DevBugs.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231a1330'/%3E%3Ctext x='16' y='23' font-family='Arial Narrow,sans-serif' font-weight='900' font-size='19' text-anchor='middle' fill='%23ffc857'%3EML%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://upload.wikimedia.org">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,7 +28,8 @@
         <li><a href="#generos">Géneros</a></li>
         <li><a href="#peliculas">Películas</a></li>
         <li><a href="#comunidad">Comunidad</a></li>
-        <li><a href="#modelo">Modelo</a></li>
+        <li><a href="#arbol">Árbol</a></li>
+        <li><a href="#modelo">Recomendador</a></li>
         <li><a href="/ensayo">En directo</a></li>
         <li><a href="#cartelera">Tu cartelera</a></li>
       </ul>
@@ -42,7 +43,7 @@
     <section class="hero" id="arriba" aria-labelledby="hero-titulo">
       <div class="hero-texto">
         <h1 id="hero-titulo">¿Qué vemos<br>esta noche?</h1>
-        <p class="hero-sub" id="hero-sub">Explora las calificaciones reales de MovieLens y deja que el modelo del proyecto arme una cartelera a medida para cualquier persona del dataset.</p>
+        <p class="hero-sub" id="hero-sub">Explora las calificaciones reales de MovieLens y mira cómo el árbol de decisión del proyecto predice si a cada persona le gustará una película.</p>
         <div class="hero-acciones">
           <a class="btn btn-primario btn-grande" href="#cartelera">Ver recomendaciones</a>
           <a class="btn btn-secundario btn-grande" href="#cifras">Explorar los datos</a>
@@ -150,8 +151,32 @@
       </div>
     </section>
 
+    <section class="seccion" id="arbol" aria-labelledby="arbol-titulo">
+      <h2 id="arbol-titulo">El modelo del proyecto: un árbol de decisión</h2>
+      <p class="intro" id="arbol-intro">Cargando el árbol…</p>
+      <dl class="cifras" id="arbol-cifras"></dl>
+      <div class="rejilla-2">
+        <figure class="panel">
+          <figcaption><h3>Qué mira el árbol</h3><p>Cuánto pesa cada variable en sus decisiones (suman 100 %).</p></figcaption>
+          <div class="lienzo"><canvas id="g-importancia" role="img" aria-label="Importancia de las variables del árbol de decisión"></canvas></div>
+          <div data-tabla="g-importancia"></div>
+        </figure>
+        <figure class="panel">
+          <figcaption><h3>Aciertos y errores en prueba</h3><p id="mc-sub"></p></figcaption>
+          <div id="mc"></div>
+        </figure>
+      </div>
+      <div class="panel panel-casos">
+        <h3>El árbol aplicado, paso a paso</h3>
+        <p>Cuatro calificaciones de prueba que el árbol no vio al entrenar, las mismas del informe. Para cada una: qué datos entran, qué regla se aplica y qué responde, comparado con la nota real.</p>
+        <ol class="casos" id="casos"></ol>
+        <div id="reglas"></div>
+      </div>
+      <p class="intro"><a class="btn" href="/ensayo">Verlo persona por persona, con sus 20.164 calificaciones de prueba: Perfiles en directo →</a> <a class="btn" href="/simulador">Simulador de estrenos con el árbol →</a></p>
+    </section>
+
     <section class="seccion" id="modelo" aria-labelledby="mod-titulo">
-      <h2 id="mod-titulo">Cómo acierta el recomendador</h2>
+      <h2 id="mod-titulo">Cómo ordena el recomendador</h2>
       <p class="intro" id="mod-intro"></p>
       <div class="rejilla-gen">
         <figure class="panel">
@@ -161,14 +186,13 @@
         </figure>
         <div class="panel panel-p10" id="p10"></div>
       </div>
-      <p class="intro"><a class="btn" href="/ensayo">Verlo usuario por usuario: Perfiles en directo →</a></p>
     </section>
 
     <section class="seccion cartelera" id="cartelera" aria-labelledby="cart-titulo">
       <h2 id="cart-titulo">Tu cartelera</h2>
 
       <div class="bloqueo" id="bloqueo">
-        <p>Inicia sesión y elige una persona del dataset. El modelo revisa las más de 9.000 películas que no ha calificado y te muestra las diez que más le gustarían.</p>
+        <p>Inicia sesión y elige una persona del dataset. El recomendador revisa las más de 9.000 películas que no ha calificado y elige diez; el árbol de decisión dice, para cada una, si le gustará y con qué regla lo decide.</p>
         <button class="btn btn-primario btn-grande" type="button" data-abrir-login>Iniciar sesión</button>
       </div>
 
@@ -194,7 +218,7 @@
 
   <footer class="pie">
     <p>Datos: MovieLens ml-latest-small, de GroupLens Research (Universidad de Minnesota). F. Maxwell Harper y Joseph A. Konstan, 2015, <cite>The MovieLens Datasets: History and Context</cite>, ACM TiiS 5(4).</p>
-    <p>Modelo: factorización matricial del proyecto DevBugs, Minería de Datos, Universidad Franz Tamayo.</p>
+    <p>Modelo del proyecto: árbol de decisión (variable objetivo <code>le_gusta</code>). Las listas las ordena un complemento de factorización matricial. Proyecto DevBugs, Minería de Datos, Universidad Franz Tamayo.</p>
     <p>Pósters: imágenes de Wikipedia, propiedad de sus estudios y distribuidoras; se muestran con fines educativos.</p>
   </footer>
 

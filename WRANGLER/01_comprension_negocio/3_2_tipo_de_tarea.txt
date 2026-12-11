@@ -1,6 +1,6 @@
 ================================================================================
 3.2  TIPO DE TAREA DE MINERIA DE DATOS
-     Proyecto: Sistema de recomendacion de peliculas por filtrado colaborativo
+     Proyecto: Arbol de decision para predecir la preferencia de los usuarios
      Dataset:  MovieLens ml-latest-small (100.836 calificaciones, 610 usuarios,
                9.724 peliculas calificadas)
 ================================================================================
@@ -9,57 +9,56 @@
 COMO QUEDA MARCADO
 --------------------------------------------------------------------------------
 
-  [ ]  Clasificacion Supervisada             <-- tarea complementaria
-  [X]  Regresion / Prediccion Numerica       <-- TAREA PRINCIPAL
-  [ ]  Agrupamiento / Clustering             <-- apoyo posible
+  [X]  Clasificacion Supervisada             <-- TAREA PRINCIPAL
+  [ ]  Regresion / Prediccion Numerica       <-- complemento (motor de la web)
+  [ ]  Agrupamiento / Clustering             <-- complemento (perfiles)
   [ ]  Reglas de Asociacion
   [ ]  Deteccion de Anomalias
-  [X]  Otra: Sistemas de Recomendacion (Filtrado Colaborativo)
+  [X]  Otra: Sistemas de Recomendacion (contexto del proyecto)
 
 
 RESPUESTA BREVE
 --------------------------------------------------------------------------------
 
-Es una tarea de REGRESION / PREDICCION NUMERICA, dentro de la categoria de
-SISTEMAS DE RECOMENDACION por filtrado colaborativo.
+Es una tarea de CLASIFICACION SUPERVISADA, dentro del contexto de los
+SISTEMAS DE RECOMENDACION.
 
-El modelo predice la calificacion (un numero de 0,5 a 5 estrellas) que un
-usuario daria a una pelicula aun sin calificar. La salida es numerica y se
-evalua con RMSE y MAE. La clasificacion auxiliar pregunta si la nota seria
-4 o mas; una calificacion de 3,5 cuenta como "No me gusta".
+El modelo responde "¿le gustara esta pelicula a este usuario?" con una de dos
+clases: le_gusta = 1 ("Me gusta", 4 estrellas o mas) o 0 ("No me gusta",
+3,5 o menos). Se usa un arbol de decision y se evalua con exactitud y AUC.
 
 
-POR QUE REGRESION
+POR QUE CLASIFICACION
 --------------------------------------------------------------------------------
 
-1. La variable objetivo es numerica: 0,5 a 5, en medias estrellas.
-   Media observada del dataset: 3,5016.
+1. La pregunta de negocio tiene dos respuestas: recomendar o no recomendar.
 
-2. La salida del modelo es un valor continuo (por ejemplo 4,2 estrellas),
-   no una etiqueta.
+2. La variable objetivo le_gusta tiene dos clases casi equilibradas:
+   48,2% "Me gusta" y 51,8% "No me gusta". No hace falta balancear.
 
-3. RMSE y MAE miden errores de prediccion numerica. La factorizacion
-   matricial obtiene RMSE 0,8478 y MAE 0,6482 en prueba (mf_numpy.json).
+3. Se conoce la respuesta de cada calificacion (las estrellas), asi que el
+   modelo puede aprender de ejemplos: es aprendizaje supervisado.
 
-4. La matriz usuario x pelicula calificada mide 610 x 9.724; el 98,30%
-   de sus celdas no tiene nota observada.
+4. El arbol de decision es un metodo de clasificacion cuyas reglas se leen
+   como preguntas: cada prediccion se puede explicar.
 
 
-POR QUE NO LAS OTRAS COMO TAREA PRINCIPAL
+LAS OTRAS TAREAS
 --------------------------------------------------------------------------------
 
-Clasificacion Supervisada
-  Predice una etiqueta ("le gusta" / "no le gusta") al binarizar el rating:
-  4 o mas = "le gusta". Es una tarea complementaria, pero pierde la diferencia
-  entre una nota de 4 y una de 5 al ordenar recomendaciones.
+Regresion / Prediccion Numerica  (complemento)
+  Estimaria la cantidad de estrellas. La usa el modelo adicional de
+  factorizacion matricial de la aplicacion web, porque sirve para ordenar
+  miles de peliculas y armar las listas (RMSE 0,8478, MAE 0,6482). No
+  reemplaza al arbol, que es el modelo del proyecto.
 
-Agrupamiento / Clustering
-  Puede agrupar usuarios o peliculas parecidas y formar vecindarios, pero el
-  resultado principal es una nota predicha por par usuario-pelicula.
+Agrupamiento / Clustering  (complemento)
+  K-Means agrupa a los 610 usuarios en cuatro perfiles para describirlos
+  (silueta 0,21). No tiene variable objetivo: no predice le_gusta.
 
 Reglas de Asociacion
-  Responderia a "quien vio A tambien vio B" y desaprovecharia la intensidad
-  de la calificacion observada.
+  Responderia a "quien vio A tambien vio B" y desaprovecharia la
+  calificacion observada.
 
 Deteccion de Anomalias
   Serviria para detectar votos falsos o cuentas fraudulentas; no es el
@@ -69,9 +68,10 @@ Deteccion de Anomalias
 ENUNCIADO FORMAL DE LA TAREA
 --------------------------------------------------------------------------------
 
-Dada una matriz usuario x pelicula R (610 x 9.724) con el 1,70% de sus celdas
-observadas, estimar las celdas sin nota r(u,i) en [0,5, 5] minimizando el
-error de prediccion medido con RMSE.
+Dada una calificacion (usuario u, pelicula i), predecir le_gusta(u,i) en
+{0, 1}, donde le_gusta = 1 si rating >= 4, a partir de 22 variables: la tasa
+de "Me gusta" del usuario, la de la pelicula, el anio de estreno y 19
+generos. Se maximiza la exactitud en datos de prueba que el modelo no vio.
 
 
 DATOS QUE RESPALDAN LA ELECCION  (medidos sobre ratings.csv y movies.csv)
@@ -80,30 +80,31 @@ DATOS QUE RESPALDAN LA ELECCION  (medidos sobre ratings.csv y movies.csv)
   Calificaciones totales .................. 100.836
   Usuarios ................................ 610
   Peliculas calificadas ................... 9.724
-  Escala de la variable objetivo .......... 0,5 a 5 (medias estrellas)
   Media de las calificaciones ............. 3,5016
-  Celdas de la matriz ..................... 5.931.640
-  Celdas con valor ........................ 100.836 (1,70%)
-  Celdas sin nota ......................... 5.830.804 (98,30%)
 
-  Distribucion de la variable objetivo:
-      0,5 estrellas ....   1.370  ( 1,4%)
-      1,0 estrellas ....   2.811  ( 2,8%)
-      1,5 estrellas ....   1.791  ( 1,8%)
-      2,0 estrellas ....   7.551  ( 7,5%)
-      2,5 estrellas ....   5.550  ( 5,5%)
-      3,0 estrellas ....  20.047  (19,9%)
-      3,5 estrellas ....  13.136  (13,0%)
-      4,0 estrellas ....  26.818  (26,6%)
-      4,5 estrellas ....   8.551  ( 8,5%)
-      5,0 estrellas ....  13.211  (13,1%)
+  Distribucion de las estrellas y su clase:
+      0,5 estrellas ....   1.370  ( 1,4%)   No me gusta
+      1,0 estrellas ....   2.811  ( 2,8%)   No me gusta
+      1,5 estrellas ....   1.791  ( 1,8%)   No me gusta
+      2,0 estrellas ....   7.551  ( 7,5%)   No me gusta
+      2,5 estrellas ....   5.550  ( 5,5%)   No me gusta
+      3,0 estrellas ....  20.047  (19,9%)   No me gusta
+      3,5 estrellas ....  13.136  (13,0%)   No me gusta
+      4,0 estrellas ....  26.818  (26,6%)   Me gusta
+      4,5 estrellas ....   8.551  ( 8,5%)   Me gusta
+      5,0 estrellas ....  13.211  (13,1%)   Me gusta
+
+      le_gusta = 0 .....  52.256  (51,8%)
+      le_gusta = 1 .....  48.580  (48,2%)
 
 
 IMAGENES DE APOYO
 --------------------------------------------------------------------------------
 
-  3_2_tipo_de_tarea.png       Las seis opciones, cuales se marcan y por que.
-  3_2_por_que_regresion.png   La celda a predecir y la distribucion real de
-                              la variable objetivo.
+  3_2_tipo_de_tarea.png           Las seis opciones, cuales se marcan y por que.
+  3_2_por_que_clasificacion.png   La pregunta que responde el modelo y las dos
+                                  clases de la variable objetivo.
+
+  Se generan con: python WRANGLER/01_comprension_negocio/scripts/generar_3_2.py
 
 ================================================================================

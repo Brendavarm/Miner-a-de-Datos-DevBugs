@@ -117,7 +117,7 @@ function linea(id, etiquetas, valores) {
 
 /* ── Panel público ────────────────────────────────────── */
 function pintarCifras(r) {
-  $('#hero-sub').textContent = `Explora ${fmt(r.ratings)} calificaciones reales de MovieLens y deja que el modelo del proyecto arme una cartelera a medida para cualquiera de sus ${fmt(r.usuarios)} personas.`;
+  $('#hero-sub').textContent = `Explora ${fmt(r.ratings)} calificaciones reales de MovieLens y mira cómo el árbol de decisión del proyecto predice si a cada una de sus ${fmt(r.usuarios)} personas le gustará una película.`;
   $('#cifras-intro').textContent = `GroupLens recogió estas calificaciones entre ${r.desde} y ${r.hasta} en movielens.org. Cada persona calificó al menos ${r.min_por_usuario} películas.`;
   const items = [
     [fmt(r.ratings), 'calificaciones'],
@@ -365,7 +365,7 @@ function pintarModelo(m) {
     return;
   }
   const mf = m.escalera.at(-1), base = m.escalera[0];
-  $('#mod-intro').textContent = `El modelo aprende ${m.factores} rasgos ocultos de cada persona y de cada película. Se entrenó con ${fmt(m.n_train)} calificaciones y se evaluó con otras ${fmt(m.n_test)} que nunca vio. Se equivoca ${dec(mf.rmse, 2)} estrellas de media, frente a ${dec(base.rmse, 2)} si siempre predijera la media.`;
+  $('#mod-intro').textContent = `Complemento del árbol: para elegir 10 películas entre miles hace falta ordenarlas, y eso lo hace una factorización matricial que estima la nota. Aprende ${m.factores} rasgos ocultos de cada persona y de cada película. Se entrenó con ${fmt(m.n_train)} calificaciones y se evaluó con otras ${fmt(m.n_test)} que nunca vio. Se equivoca ${dec(mf.rmse, 2)} estrellas de media, frente a ${dec(base.rmse, 2)} si siempre predijera la media.`;
   const nombres = m.escalera.map((e) => e.modelo.replace('pelicula', 'película'));
   const colores = m.escalera.map((_, i) => (i === m.escalera.length - 1 ? color('--violeta') : color('--ambar')));
   barras('g-modelo', nombres, m.escalera.map((e) => e.rmse), { horizontal: true, colores, formato: (v) => dec(v, 3), formatoEje: (v) => dec(v, 1) });
@@ -382,6 +382,65 @@ function pintarModelo(m) {
     <dl class="ficha-modelo"><dt>Rasgos ocultos</dt><dd>${m.factores}</dd><dt>Épocas de entrenamiento</dt><dd>${m.epoca}, elegidas con validación</dd><dt>Reparto</dt><dd>80 % entrenamiento, 20 % prueba</dd></dl>`;
 }
 
+/* ── Árbol de decisión: el modelo del proyecto ────────── */
+const pct = (v, d = 1) => `${dec(v * 100, d)} %`;
+const veredicto = (gusta) => (gusta ? 'Me gusta' : 'No me gusta');
+
+// La regla de una hoja, en frases: qué tiene que cumplir la persona y la película para caer ahí.
+function textoRegla(r, valores) {
+  const partes = [];
+  if (r.usuario !== 'cualquiera') partes.push(`tasa de la persona ${r.usuario}${valores ? ` (la suya: ${dec(valores.tasa_usuario, 3)})` : ''}`);
+  if (r.pelicula !== 'cualquiera') partes.push(`tasa de la película ${r.pelicula}${valores ? ` (esta: ${dec(valores.tasa_pelicula, 3)})` : ''}`);
+  partes.push(...r.otras);
+  return partes.join(' · ');
+}
+const textoHoja = (r) => `En entrenamiento cayeron ahí ${fmt(r.casos)} calificaciones y el ${dec(r.gusta_pct, 1)} % fueron «Me gusta».`;
+
+function pintarArbol(a) {
+  if (!a) return;
+  $('#arbol-intro').textContent = `Predice si a una persona le gustará una película (le_gusta = 1 si la calificaría con 4 estrellas o más). Usa ${a.variables} variables: la tasa de «Me gusta» de la persona, la de la película, el año de estreno y 19 géneros. Se entrenó con ${fmt(a.n_train)} calificaciones y se probó con otras ${fmt(a.n_test)} que no vio. Una regresión logística con las mismas variables acierta el ${pct(a.logit.exactitud)}: sirve de comparación.`;
+  $('#arbol-cifras').innerHTML = [
+    [pct(a.test.exactitud), 'exactitud en prueba', `responder siempre «No me gusta» acierta el ${pct(a.base)}`],
+    [dec(a.test.auc, 3), 'AUC en prueba', '0,5 sería azar; 1, perfecto'],
+    [pct(a.train.exactitud), 'exactitud en entrenamiento', 'casi igual que en prueba: no memoriza'],
+    [fmt(a.hojas), 'reglas (hojas)', `${a.profundidad} niveles · ${a.hojas_si} dicen «Me gusta» · ${a.min_hoja} casos o más cada una`],
+  ].map(([v, t, n]) => `<div><dt>${t}<small>${n}</small></dt><dd>${v}</dd></div>`).join('');
+
+  const imp = a.importancia;
+  const colores = imp.map((_, i) => (i < 2 ? color('--violeta') : color('--ambar')));
+  barras('g-importancia', imp.map((x) => x.variable), imp.map((x) => x.valor * 100), {
+    horizontal: true, colores, formato: (v) => `${dec(v, 1)} %`, formatoEje: (v) => `${fmt(v)} %`, eje: { max: 100 } });
+  tablaDatos('g-importancia', ['Variable', 'Importancia'], imp.map((x) => [x.variable, `${dec(x.valor * 100, 2)} %`]));
+
+  const c = a.confusion, total = c.vn + c.fp + c.fn + c.vp;
+  $('#mc-sub').textContent = `${fmt(c.vn + c.vp)} aciertos de ${fmt(total)}. El error que más cuesta es el falso positivo: decir «Me gusta» a una película que no gustará.`;
+  const celda = (n, nombre, ok) => `<td class="${ok ? 'mc-ok' : 'mc-mal'}"><b>${fmt(n)}</b><span>${nombre} · ${dec(n / total * 100, 1)} %</span></td>`;
+  $('#mc').innerHTML = `<table class="mc">
+    <thead><tr><td></td><th scope="col">El árbol dice<br>No me gusta</th><th scope="col">El árbol dice<br>Me gusta</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">En realidad<br>no le gustó</th>${celda(c.vn, 'acierto', true)}${celda(c.fp, 'falso positivo', false)}</tr>
+      <tr><th scope="row">En realidad<br>le gustó</th>${celda(c.fn, 'falso negativo', false)}${celda(c.vp, 'acierto', true)}</tr>
+    </tbody></table>
+    <dl class="ficha-modelo"><dt>Precisión</dt><dd>${pct(a.test.precision)} de sus «Me gusta» aciertan</dd><dt>Recall</dt><dd>encuentra el ${pct(a.test.recall)} de las que gustaron</dd></dl>`;
+
+  $('#casos').innerHTML = a.ejemplos.map((e) => `<li class="caso ${e.acierto ? 'caso-ok' : 'caso-mal'}">
+    ${poster(e.ficha, 'poster-caso')}
+    <div class="caso-cuerpo">
+      <h4>Persona ${e.usuario} · ${esc(e.ficha.titulo)}${e.ficha.anio ? ` (${e.ficha.anio})` : ''}</h4>
+      <ol class="pasos">
+        <li><b>Entra:</b> tasa de «Me gusta» de la persona ${dec(e.tasa_usuario, 3)}, de la película ${dec(e.tasa_pelicula, 3)}, el año y los géneros.</li>
+        <li><b>Regla ${e.regla.numero}:</b> ${esc(textoRegla(e.regla))}. ${textoHoja(e.regla)}</li>
+        <li><b>Responde:</b> <span class="voto ${e.gusta ? 'voto-si' : 'voto-no'}">${veredicto(e.gusta)} · ${pct(e.prob, 0)}</span></li>
+        <li><b>Nota real:</b> ${dec(e.real, 1)} ★ (${veredicto(e.real >= 4)}) — <strong>${e.acierto ? 'acertó' : 'se equivocó'}</strong></li>
+      </ol>
+    </div></li>`).join('');
+
+  $('#reglas').innerHTML = `<details class="tabla"><summary>Ver las ${a.hojas} reglas del árbol (Anexo A del informe)</summary><div class="tabla-scroll tabla-reglas"><table>
+    <thead><tr>${['N.º', 'Tasa de la persona', 'Tasa de la película', 'Otras condiciones', 'Casos', 'Me gusta', 'Responde'].map((t) => `<th scope="col">${t}</th>`).join('')}</tr></thead>
+    <tbody>${a.reglas.map((r) => `<tr><td>${r.numero}</td><td>${r.usuario}</td><td>${r.pelicula}</td><td>${esc(r.otras.join(', '))}</td><td>${fmt(r.casos)}</td><td>${dec(r.gusta_pct, 1)} %</td><td>${veredicto(r.gusta)}</td></tr>`).join('')}</tbody>
+  </table></div></details>`;
+}
+
 async function cargarPublico() {
   try {
     const d = await api('/api/publico');
@@ -395,6 +454,7 @@ async function cargarPublico() {
     pintarDecadas(d.decadas);
     pintarRankings(d.mas_vistas, d.mejor_valoradas);
     pintarComunidad(d);
+    pintarArbol(d.arbol);
     pintarModelo(d.modelo);
     $('#sel-genero').innerHTML += d.generos.map((g) => `<option value="${esc(g.genero)}">${esc(genero(g.genero))}</option>`).join('');
   } catch (e) {
@@ -485,6 +545,7 @@ function pintarPerfil(d) {
         <div><dt>notas dadas</dt><dd>${fmt(p.ratings)}</dd></div>
         <div><dt>su nota media</dt><dd>${dec(p.media, 2)}</dd></div>
         <div><dt>califica desde</dt><dd>${p.desde}</dd></div>
+        <div><dt>tasa de «Me gusta» para el árbol</dt><dd>${dec(p.tasa_usuario, 3)}</dd></div>
       </dl>
     </div>
     <div>
@@ -508,6 +569,10 @@ function entrada(r, i) {
         <p class="entrada-meta">${esc(meta)}</p>
       </div>
       ${r.porque ? `<p class="entrada-porque">Porque le gustó <b>${esc(r.porque)}</b></p>` : ''}
+      ${r.arbol ? `<details class="entrada-arbol">
+        <summary><span class="voto ${r.arbol.gusta ? 'voto-si' : 'voto-no'}">Árbol: ${veredicto(r.arbol.gusta)} · ${pct(r.arbol.prob, 0)}</span> <span class="entrada-regla">regla ${r.arbol.regla.numero}</span></summary>
+        <p>${esc(textoRegla(r.arbol.regla, r.arbol))}. ${textoHoja(r.arbol.regla)}</p>
+      </details>` : '<p class="entrada-porque">El árbol no responde: la película no tiene año de estreno.</p>'}
       <div class="entrada-pie">
         <span>${fmt(r.n)} notas, media ${dec(r.media, 1)}</span>
         ${r.imdb ? `<a href="${esc(r.imdb)}" target="_blank" rel="noopener noreferrer">Ver en IMDb<span class="sr"> (se abre en otra pestaña)</span></a>` : ''}
@@ -533,8 +598,9 @@ async function recomendar() {
     pintarPerfil(d);
     const recs = d.recomendaciones;
     $('#entradas').innerHTML = recs.map(entrada).join('');
+    const aprobadas = recs.filter((r) => r.arbol?.gusta).length;
     estado.textContent = recs.length
-      ? `${recs.length} películas que la persona ${uid} todavía no ha calificado${gen ? `, solo de ${genero(gen).toLowerCase()}` : ''}, ordenadas por la nota que el modelo cree que les daría.`
+      ? `${recs.length} películas que la persona ${uid} todavía no ha calificado${gen ? `, solo de ${genero(gen).toLowerCase()}` : ''}, ordenadas por la nota que estima el recomendador. El árbol de decisión predice «Me gusta» en ${aprobadas} de ${recs.length}; abre cada veredicto para ver la regla que aplica.${aprobadas ? '' : ` Esta persona da «Me gusta» a pocas películas (tasa ${dec(d.perfil.tasa_usuario, 3)}) y esa es la variable que más pesa en el árbol: por eso no apuesta por ninguna, aunque el recomendador las ponga primero.`}`
       : `No quedan películas de ${genero(gen).toLowerCase()} con 10 notas o más que esta persona no haya calificado. Elige otro género.`;
   } catch (e) {
     if (yo !== peticion) return;

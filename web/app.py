@@ -1,7 +1,9 @@
 """Cartelera MovieLens: panel público del dataset + recomendaciones privadas.
 
-Recomienda con el modelo del proyecto (factorización matricial de
-WRANGLER/04_modelado/scripts/03b_mf_numpy.py). Si el modelo no existe, lo entrena al arrancar (~15 s).
+El modelo del proyecto es el árbol de decisión (web/arbol.py, el mismo del cuaderno
+WRANGLER/08_arbol_decision): se entrena al arrancar (~5 s) y da su veredicto, Me gusta o No me gusta,
+para cada película recomendada. Las listas las ordena un complemento, la factorización matricial de
+WRANGLER/04_modelado/scripts/03b_mf_numpy.py; si ese modelo no existe, lo entrena al arrancar (~15 s).
 
 Uso, desde la raíz del repo:  .venv/bin/python web/app.py   →  http://localhost:5000
 """
@@ -24,7 +26,9 @@ import numpy as np
 import pandas as pd
 from flask import Flask, jsonify, request, send_from_directory, session
 
+from arbol import Arbol
 from contagio import registrar_contagio
+from posters import ENLACES as POSTERS_WIKI, precargar as precargar_posters, registrar_posters, url_local
 from explorador_ensayo import registrar_explorador
 
 RAIZ = Path(__file__).resolve().parent.parent
@@ -50,9 +54,9 @@ stats = ratings.groupby('movieId')['rating'].agg(n='size', media='mean')
 movies = movies.merge(stats, left_on='movieId', right_index=True, how='left').merge(links, on='movieId', how='left')
 movies['n'] = movies['n'].fillna(0).astype(int)
 movies = movies.set_index('movieId', drop=False).rename_axis(None)  # sin nombre: evita choques en merge
-# Pósters de Wikipedia generados por web/obtener_posters.py; sin el archivo la web usa portadas tipográficas
-_posters = Path(__file__).parent / 'posters.json'
-POSTERS = {int(k): v for k, v in json.loads(_posters.read_text()).items()} if _posters.exists() else {}
+# Pósters de Wikipedia (posters.json, de web/obtener_posters.py). El navegador los pide a /poster/<id> y no a
+# Wikimedia: así no hay 429 (ver web/posters.py). Sin el archivo la web usa portadas tipográficas.
+POSTERS = {mid: f'/poster/{mid}' for mid in POSTERS_WIKI}
 
 
 def ficha(mid):
@@ -134,7 +138,7 @@ def construir_publico():
 _modelo = RESULTADOS / 'modelo_mf.npz'
 _fuentes = [*(RAIZ / 'WRANGLER/04_modelado/scripts').glob('*.py'), DATOS / 'ratings.csv']
 if not _modelo.exists() or _modelo.stat().st_mtime < max(f.stat().st_mtime for f in _fuentes):
-    print('Entrenando el modelo del proyecto (falta o está desactualizado)...', flush=True)
+    print('Entrenando el recomendador (falta o está desactualizado)...', flush=True)
     subprocess.run([sys.executable, str(RAIZ / 'WRANGLER/04_modelado/scripts/00_entrenar_todo.py')], check=True)
 mf = np.load(RESULTADOS / 'modelo_mf.npz', allow_pickle=True)
 P, Q, bu, bi, mu = mf['P'], mf['Q'], mf['bu'], mf['bi'], float(mf['mu'])
@@ -144,6 +148,10 @@ Q_norm = Q / np.maximum(np.linalg.norm(Q, axis=1, keepdims=True), 1e-9)
 n_item = movies.loc[items, 'n'].to_numpy()
 generos_item = movies.loc[items, 'lista_generos'].tolist()
 PUBLICO = construir_publico()
+ARBOL = Arbol(DATOS)
+ARBOL_PERSONAS = set(ARBOL.prueba['userId'])
+PUBLICO['arbol'] = ARBOL.publico | {
+    'ejemplos': [e | {'ficha': ficha(e['pelicula'])} for e in ARBOL.publico['ejemplos']]}
 
 
 def recomendar(uid, genero=None, n=N_RECS):
@@ -163,8 +171,9 @@ def recomendar(uid, genero=None, n=N_RECS):
     pos = {m: i for i, m in enumerate(items)}
     g_idx = np.array([pos[m] for m in gustadas if m in pos], dtype=int)
     recs = []
-    for i in top:
-        r = ficha(int(items[i])) | {'prediccion': round(float(pred[i]), 2)}
+    veredictos = ARBOL.aplicar(uid, [int(items[i]) for i in top])
+    for i, veredicto in zip(top, veredictos):
+        r = ficha(int(items[i])) | {'prediccion': round(float(pred[i]), 2), 'arbol': veredicto}
         if g_idx.size:
             sims = Q_norm[g_idx] @ Q_norm[i]
             r['porque'] = movies.loc[int(items[g_idx[sims.argmax()]]), 'titulo']
@@ -177,6 +186,7 @@ def recomendar(uid, genero=None, n=N_RECS):
     return {
         'usuario': uid,
         'perfil': {'ratings': len(propias), 'media': round(float(propias['rating'].mean()), 2),
+                   'tasa_usuario': round(ARBOL.tasa_usuario(uid), 3),
                    'desde': int(pd.to_datetime(propias['timestamp'].min(), unit='s').year),
                    'generos': [{'genero': g, 'pct': round(float(p), 1)} for g, p in gen_top.items()],
                    'favoritas': [ficha(int(m)) | {'nota': float(r)} for m, r in zip(favs['movieId'], favs['rating'])]},
@@ -190,11 +200,6 @@ app.secret_key = secrets.token_hex(32)  # las sesiones se cierran al reiniciar e
 app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Lax')
 
 
-def estimar_todos(mid):  # la nota que el modelo da a una película para cada usuario, en el orden de u_idx
-    j = np.searchsorted(items, mid)
-    return np.clip(mu + bu + bi[j] + P @ Q[j], 0.5, 5.0)
-
-
 def predecir_prueba(uid, mids):
     u = u_idx[uid]
     ii = np.searchsorted(items, mids)
@@ -203,7 +208,8 @@ def predecir_prueba(uid, mids):
 
 registrar_explorador(app, movies, ratings, json.loads((RESULTADOS / 'mf_numpy.json').read_text()),
                      predecir_prueba, MIN_RATINGS_RECOMENDABLE, N_RECS, POSTERS)
-registrar_contagio(app, ratings, estimar_todos, ficha, u_idx)
+registrar_contagio(app, ratings, ARBOL, ficha, u_idx)
+registrar_posters(app)
 
 
 def clave_valida(usuario, clave):
@@ -243,6 +249,14 @@ def ensayo():
 @app.get('/ensayo/explorar')
 def explorar_ensayo():
     return send_from_directory(app.static_folder, 'explorador-ensayo.html')
+
+
+@app.get('/api/ensayo/arbol/<int:uid>')
+def ensayo_arbol(uid):
+    # Perfiles en directo: las calificaciones de prueba de cualquier persona, con lo que respondió el árbol
+    if uid not in ARBOL_PERSONAS:
+        return jsonify(error=f'La persona {uid} no tiene calificaciones en la prueba del árbol.'), 404
+    return jsonify(ARBOL.caso(uid, url_local))
 
 
 @app.get('/simulador')
@@ -362,4 +376,8 @@ def api_recomendar(uid):
 
 if __name__ == '__main__':
     threading.Thread(target=precargar_sinopsis, daemon=True).start()
+    # los pósters de la portada, de los cuatro casos del árbol y de las 300 películas más calificadas
+    vistos = [p['id'] for clave in ('ticker', 'mas_vistas', 'mejor_valoradas') for p in PUBLICO[clave]]
+    threading.Thread(target=precargar_posters, daemon=True, args=(dict.fromkeys(
+        vistos + [e['pelicula'] for e in ARBOL.publico['ejemplos']] + movies.nlargest(300, 'n').index.tolist()),)).start()
     app.run(port=5000)

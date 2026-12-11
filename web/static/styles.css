@@ -385,3 +385,35 @@ details.tabla summary:hover { color: var(--luz); }
 .poster-mini.poster-vacio span, .poster-fav.poster-vacio span { font-size: 60cqi; }
 
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── Árbol de decisión ───────────────────────────────── */
+.mc { border-collapse: separate; border-spacing: 6px; width: 100%; margin-top: 14px; font-size: .9rem; }
+.mc th { color: var(--tenue); font-weight: 600; text-align: center; padding: 4px; }
+.mc th[scope="row"] { text-align: right; }
+.mc td { padding: 16px 10px; border-radius: 8px; text-align: center; }
+.mc td b { display: block; font: 900 2.2rem/1 var(--display); }
+.mc td span { color: var(--tenue); font-size: .82rem; }
+.mc-ok { background: rgb(152 135 239 / .18); border: 1px solid var(--violeta); }
+.mc-mal { background: var(--sala); border: 1px solid var(--borde); }
+.panel .ficha-modelo { margin-top: 14px; }
+.panel-casos { margin-top: 20px; display: grid; gap: 12px; }
+.panel-casos > p { color: var(--tenue); font-size: .95rem; max-width: 75ch; }
+.casos { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); list-style: none; padding: 0; margin: 6px 0 0; }
+.caso { display: grid; grid-template-columns: 72px 1fr; gap: 16px; padding: 16px; border-radius: var(--radio); background: var(--sala); border: 1px solid var(--borde); border-left-width: 4px; }
+.caso-ok { border-left-color: var(--violeta); }
+.caso-mal { border-left-color: var(--ambar); }
+.poster-caso { width: 72px; }
+.caso h4 { margin: 0 0 8px; font-size: 1.05rem; }
+.pasos { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; font-size: .93rem; color: var(--tenue); }
+.pasos b, .pasos strong { color: var(--luz); }
+.voto { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: .88rem; white-space: nowrap; }
+.voto-si { background: var(--violeta); color: var(--tinta); }
+.voto-no { background: transparent; color: var(--luz); border: 1px solid var(--tenue); }
+.tabla-reglas { max-height: 420px; }
+.tabla-reglas td:first-child { text-align: right; }
+.entrada-arbol { font-size: .88rem; color: var(--tinta); }
+.entrada-arbol summary { cursor: pointer; min-height: 32px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.entrada-arbol .voto-si { background: var(--tinta); color: var(--papel); }
+.entrada-arbol .voto-no { color: var(--sello); border-color: var(--sello); }
+.entrada-regla { color: #5a4c70; text-decoration: underline dotted; }
+.entrada-arbol p { margin-top: 6px; color: #4d4063; }

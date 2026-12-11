@@ -1,10 +1,10 @@
 # -*- coding: utf-8 -*-
 """
 Genera el material de apoyo del punto 3.3:
-la VARIABLE A OPTIMIZAR r(u,i) = columna 'rating'.
+la VARIABLE OBJETIVO le_gusta, construida con la columna 'rating'.
 
 Salidas:
-  WRANGLER/01_comprension_negocio/graficos/3_3_variable_a_optimizar.png
+  WRANGLER/01_comprension_negocio/graficos/3_3_variable_objetivo.png
 
 Uso:  python WRANGLER/01_comprension_negocio/scripts/generar_3_3.py
 """
@@ -22,7 +22,7 @@ def miles(n):
 RAIZ = Path(__file__).resolve().parents[3]
 DATOS = RAIZ / "anexo_ml-latest-small/ml-latest-small"
 RATINGS = DATOS / "ratings.csv"
-SALIDA = RAIZ / "WRANGLER/01_comprension_negocio/graficos/3_3_variable_a_optimizar.png"
+SALIDA = RAIZ / "WRANGLER/01_comprension_negocio/graficos/3_3_variable_objetivo.png"
 
 print("Cargando", RATINGS, "...")
 df = pd.read_csv(RATINGS).merge(pd.read_csv(DATOS / "movies.csv"), on="movieId", how="left")
@@ -35,7 +35,8 @@ total   = n_users * n_items
 obs     = len(df)
 vacias  = total - obs
 dist    = df.rating.value_counts().sort_index()
-media   = df.rating.mean()
+gusta   = (df.rating >= 4).mean()
+df["le_gusta"] = (df.rating >= 4).astype(int)
 
 # ---------------------------------------------------------------- FIGURA
 fig = plt.figure(figsize=(16, 9.5))
@@ -44,7 +45,7 @@ gs = fig.add_gridspec(2, 2, height_ratios=[1, 1.05],
                       hspace=0.32, wspace=0.22,
                       left=0.05, right=0.96, top=0.88, bottom=0.06)
 
-fig.suptitle("3.3  LA VARIABLE A OPTIMIZAR:  rating  r(u,i)",
+fig.suptitle("3.3  LA VARIABLE OBJETIVO:  le_gusta",
              fontsize=20, fontweight="bold", y=0.965)
 fig.text(0.5, 0.918,
          f"MovieLens ml-latest-small  ·  {miles(obs)} calificaciones  ·  {miles(n_users)} usuarios  ·  {miles(n_items)} peliculas calificadas",
@@ -54,28 +55,28 @@ AZUL, ROJO, GRIS = "#1f77b4", "#d62728", "#888888"
 
 # --- (A) forma larga: la tabla ---------------------------------------
 ax = fig.add_subplot(gs[0, 0]); ax.axis("off")
-ax.set_title("A)  Donde esta:  columna 'rating' de ratings.csv",
+ax.set_title("A)  De donde sale:  columna 'rating' de ratings.csv",
              fontsize=12, fontweight="bold", loc="left", pad=14)
 
-filas = df[["userId", "movieId", "rating", "title"]].head(6).values
-cab = ["userId\n(u)", "movieId\n(i)", "rating\nr(u,i)", "title"]
+filas = df[["userId", "movieId", "title", "rating", "le_gusta"]].head(6).values
+cab = ["userId", "movieId", "title", "rating", "le_gusta"]
 tabla = ax.table(
-    cellText=[[f"{int(a)}", f"{int(b)}", f"{c:g}", (d[:26] + "…") if len(d) > 26 else d]
-              for a, b, c, d in filas],
+    cellText=[[f"{int(a)}", f"{int(b)}", (c[:24] + "…") if len(c) > 24 else c, f"{d:g}", f"{int(e)}"]
+              for a, b, c, d, e in filas],
     colLabels=cab, cellLoc="center", loc="upper center",
-    colWidths=[0.13, 0.14, 0.15, 0.58])
+    colWidths=[0.12, 0.13, 0.45, 0.13, 0.15])
 tabla.auto_set_font_size(False); tabla.set_fontsize(10.5); tabla.scale(1, 1.85)
 for (r, c), cell in tabla.get_celld().items():
     cell.set_edgecolor("#cccccc")
     if r == 0:
         cell.set_facecolor("#e8e8e8"); cell.set_text_props(fontweight="bold")
-    if c == 2:                                   # resaltar la columna rating
+    if c == 4:                                   # resaltar la variable objetivo
         cell.set_facecolor("#ffd9d9" if r > 0 else "#f2a0a0")
         cell.set_text_props(fontweight="bold", color="#8b0000" if r > 0 else "black")
-    if c == 3:
+    if c == 2:
         cell.set_text_props(ha="left")
 ax.text(0.5, 0.14,
-        f"Cada fila = una celda YA OBSERVADA.   Ejemplo:  r({int(filas[0][0])}, {int(filas[0][1])}) = {filas[0][2]:g}",
+        f"le_gusta = 1 si rating >= 4.   Ejemplo:  rating {filas[0][3]:g}  ->  le_gusta = {int(filas[0][4])}",
         ha="center", fontsize=11, style="italic", color="#333333",
         transform=ax.transAxes)
 ax.text(0.5, 0.04, f"{miles(obs)} filas como estas  ({obs/total*100:.2f}% de la matriz)",
@@ -83,7 +84,7 @@ ax.text(0.5, 0.04, f"{miles(obs)} filas como estas  ({obs/total*100:.2f}% de la 
 
 # --- (B) forma matriz: los huecos ------------------------------------
 ax = fig.add_subplot(gs[0, 1]); ax.axis("off")
-ax.set_title("B)  Que hay que optimizar:  celdas vacias (esquema)",
+ax.set_title("B)  Que hay que predecir:  celdas vacias (esquema)",
              fontsize=13, fontweight="bold", loc="left", pad=14)
 
 rng = np.random.default_rng(7)
@@ -92,7 +93,7 @@ ax.set_xlim(-1.55, nc + 0.4); ax.set_ylim(-1.5, nf + 1.75); ax.invert_yaxis()
 for i in range(nf):
     for j in range(nc):
         hay = (i == 0 and j == 0) or rng.random() < 0.017
-        val = f"{rng.integers(1, 6)}" if hay else "?"
+        val = f"{rng.integers(0, 2)}" if hay else "?"
         ax.add_patch(Rectangle((j, i), .92, .88,
                                facecolor="#cfe3f3" if hay else "#fdecec",
                                edgecolor="#b0b0b0", lw=.8))
@@ -110,15 +111,15 @@ ax.add_patch(Rectangle((0, nf + .35), .8, .55, facecolor="#cfe3f3", edgecolor="#
 ax.text(1.0, nf + .63, f"observadas: {miles(obs)}  ({obs/total*100:.2f}%)  → datos disponibles",
         va="center", fontsize=10.5)
 ax.add_patch(Rectangle((0, nf + 1.0), .8, .55, facecolor="#fdecec", edgecolor="#b0b0b0"))
-ax.text(1.0, nf + 1.28, f"vacias: {miles(vacias)}  ({vacias/total*100:.2f}%)  → PREDECIR",
+ax.text(1.0, nf + 1.28, f"vacias: {miles(vacias)}  ({vacias/total*100:.2f}%)  → ¿le gustara?",
         va="center", fontsize=10.5, fontweight="bold", color=ROJO)
 
 # --- (C) distribucion de la variable ---------------------------------
 ax = fig.add_subplot(gs[1, 0])
-ax.set_title("C)  Como se distribuye la variable objetivo (lo observado)",
+ax.set_title("C)  Las estrellas se dividen en dos clases",
              fontsize=13, fontweight="bold", loc="left", pad=12)
 barras = ax.bar([f"{k:g}★" for k in dist.index], dist.values,
-                color=["#c94b4b", "#d46950", "#e08a5a", "#e9a77e", "#d9c15a", "#b3bf63", "#96b767", "#7fb069", "#63a765", "#4a9d5f"],
+                color=[AZUL if k >= 4 else ROJO for k in dist.index],
                 edgecolor="white", lw=1.5)
 for b, v in zip(barras, dist.values):
     ax.text(b.get_x() + b.get_width()/2, v + dist.max() * .02,
@@ -127,10 +128,10 @@ ax.axhline(0, color="#333333", lw=1)
 ax.set_ylabel("nº de calificaciones", fontsize=11)
 ax.set_ylim(0, dist.max() * 1.55)
 ax.spines[["top", "right"]].set_visible(False)
-ax.text(.99, .93, f"media = {media:.2f} ★\nescala 0,5 a 5, medias estrellas",
+ax.text(.99, .93, f"Me gusta (le_gusta = 1): {gusta*100:.1f}%\nNo me gusta (le_gusta = 0): {(1-gusta)*100:.1f}%".replace(".", ","),
         transform=ax.transAxes, ha="right", va="top", fontsize=11,
         bbox=dict(boxstyle="round,pad=0.5", fc="#f4f4f4", ec="#bbbbbb"))
-ax.text(.02, .93, f"{100*(df.rating >= 4).mean():.1f}% son 4★ o mas\n3,5★ no cuenta como Me gusta",
+ax.text(.02, .93, "Rojo: 0,5 a 3,5★ (No me gusta)\nAzul: 4 a 5★ (Me gusta)",
         transform=ax.transAxes, ha="left", va="top", fontsize=10.5,
         style="italic", color="#8b0000",
         bbox=dict(boxstyle="round,pad=0.45", fc="#fdecec", ec="#e0a0a0"))
@@ -142,21 +143,21 @@ ax.set_title("D)  Ficha de la variable", fontsize=13, fontweight="bold",
 ax.add_patch(Rectangle((0, 0), 1, .93, transform=ax.transAxes,
                        facecolor="#fafafa", edgecolor="#cccccc", lw=1.2))
 ficha = [
-    ("Nombre",              "rating   ·   r(u,i)"),
-    ("Se lee",              "nota que el usuario u daria a la pelicula i"),
-    ("Tipo",                "numerica  ·  continua en la prediccion"),
-    ("Rango",               "[0,5, 5] estrellas"),
-    ("Fichero",             "anexo_ml-latest-small/ml-latest-small/ratings.csv"),
-    ("Columna",             "'rating'  (3ª columna)"),
+    ("Nombre",              "le_gusta"),
+    ("Se lee",              "¿al usuario le gusto la pelicula?"),
+    ("Tipo",                "binaria  ·  clasificacion supervisada"),
+    ("Valores",             "1 = Me gusta (4; 4,5 o 5★)  ·  0 = No me gusta"),
+    ("Se construye con",    "ratings.csv, columna 'rating' >= 4"),
     ("Valores conocidos",   miles(obs)),
     ("Valores a predecir",  miles(vacias)),
-    ("Se optimiza",         "MINIMIZANDO el error de prediccion"),
-    ("Metrica",             "RMSE, en estrellas"),
-    ("Umbral de exito",     "RMSE <= 0,90     (media por pelicula: 0,973)"),
+    ("Modelo",              "arbol de decision (comparado con regresion logistica)"),
+    ("Metrica principal",   "exactitud, con AUC"),
+    ("Linea base",          f"{(1-gusta)*100:.1f}%  (responder siempre No me gusta)".replace(".", ",")),
+    ("Resultado en prueba", "exactitud 70,8%  ·  AUC 0,781"),
 ]
 y = .855
 for k, v in ficha:
-    destaca = k in ("Se optimiza", "Umbral de exito", "Valores a predecir")
+    destaca = k in ("Metrica principal", "Linea base", "Resultado en prueba")
     ax.text(.035, y, k, fontsize=10.5, fontweight="bold",
             color="#8b0000" if destaca else "#333333", transform=ax.transAxes)
     ax.text(.40, y, v, fontsize=10.5,

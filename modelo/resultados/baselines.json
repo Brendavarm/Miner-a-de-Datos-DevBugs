@@ -1,0 +1,29 @@
+{
+  "1. Media global": {
+    "rmse": 1.0687708272798062,
+    "mae": 0.8359724632263086,
+    "detalle": "mu = 3.5141"
+  },
+  "2. Media por usuario": {
+    "rmse": 0.9648043578123552,
+    "mae": 0.7486355150007953,
+    "detalle": "610 medias"
+  },
+  "3. Media por pelicula": {
+    "rmse": 1.0227084832242477,
+    "mae": 0.7866745371807538,
+    "detalle": "8,246 medias"
+  },
+  "4. Media + sesgos": {
+    "rmse": 0.900962503079434,
+    "mae": 0.6918920567294955,
+    "detalle": "lambda = 2"
+  },
+  "_config": {
+    "particion": "temporal por usuario (20% mas reciente a prueba)",
+    "lambda": 2.0,
+    "n_train": 80896,
+    "n_test": 19940
+  },
+  "generado": "2026-12-11T00:07:40"
+}

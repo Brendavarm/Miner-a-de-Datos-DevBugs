@@ -1,8 +1,9 @@
 // Contagio de una película entre 610 bots, uno por usuario de MovieLens.
 // Sin interfaz: crear() arma la simulación y paso() avanza un día. Con la misma semilla sale siempre lo mismo.
 //
-// Qué viene de los datos: la nota de cada bot (la real o la que estima el modelo del proyecto), su perfil de
-// K-Means, cuántas películas calificó y, si se conoce, la taquilla real de la película en cada país (boom).
+// Qué viene de los datos: si a cada bot le gusta la película (su nota real de 4★ o más si la calificó; si no,
+// lo que predice el árbol de decisión del proyecto), cuántas películas calificó y, si se conoce, la taquilla
+// real de la película en cada país (boom).
 // Todo lo de REGLAS y el reparto de bots por ciudad son supuestos de la simulación.
 
 // lado: dónde va el nombre respecto al punto. En Europa los puntos están algo separados para que no se monten.
@@ -33,7 +34,6 @@ export const CIUDADES = [
   {id: 'sidney', nombre: 'Sídney', pais: 'AU', lon: 150, lat: -33.5, lado: 'der'},
 ];
 export const REGLAS = {
-  gusta: 4,            // estrellas desde las que un bot recomienda la película
   estreno: 8,          // invitados a la primera función
   contactos: .7,       // conversaciones por día de quien la acaba de ver
   convencer: .5,       // probabilidad de que una conversación lleve a verla
@@ -69,11 +69,11 @@ export function sociabilidad(actividad) {
 const fuerza = edad => 2 ** (-edad / REGLAS.vidaMedia);
 
 // R: a cuántos bots convence, de media, cada nuevo espectador. Por encima de 1 se propaga; por debajo se apaga
-export function reproductivo(notas, social, pega) {
+export function reproductivo(gusta, social, pega) {
   let dias = 0;
   for (let edad = 1; fuerza(edad) >= REGLAS.olvido; edad++) dias += fuerza(edad);
   // social al cuadrado: quien más conversa llega antes a verla y además la cuenta más
-  const porBot = notas.reduce((t, nota, i) => t + (nota >= REGLAS.gusta ? social[i] ** 2 : 0), 0) / notas.length;
+  const porBot = gusta.reduce((t, g, i) => t + (g ? social[i] ** 2 : 0), 0) / gusta.length;
   return REGLAS.contactos * REGLAS.convencer * dias * porBot * pega.reduce((a, b) => a + b, 0) / pega.length;
 }
 
@@ -90,9 +90,9 @@ export function empuje(boom) {
   return pega.map(v => v ?? tipico);  // sin dato: como la media de las que sí lo tienen
 }
 
-export function crear({notas, actividad, boom = null, semilla = 42, origen = 'los-angeles', piloto = true}) {
+export function crear({gusta, actividad, boom = null, semilla = 42, origen = 'los-angeles', piloto = true}) {
   const rnd = azar(semilla);
-  const N = notas.length;
+  const N = gusta.length;
   const social = sociabilidad(actividad), masSocial = Math.max(...social), pega = empuje(boom);
   const estado = new Uint8Array(N), dioVista = new Int16Array(N).fill(-1);
 
@@ -111,7 +111,7 @@ export function crear({notas, actividad, boom = null, semilla = 42, origen = 'lo
   });
 
   const sim = {
-    dia: 0, N, estado, ciudadDe, vecinos, piloto, r: reproductivo(notas, social, pega),
+    dia: 0, N, estado, ciudadDe, vecinos, piloto, r: reproductivo(gusta, social, pega),
     interes: 0, maximo: 0, diaMaximo: 0, vistas: 0, rivales: 0, promos: REGLAS.promos,
     historia: [], vistasCiudad: CIUDADES.map(() => 0), fin: null,
   };
@@ -134,7 +134,7 @@ export function crear({notas, actividad, boom = null, semilla = 42, origen = 'lo
   function ver(i) {
     if (estado[i] !== SIN_VER) return false;
     const c = ciudadDe[i];
-    estado[i] = notas[i] >= REGLAS.gusta ? RECOMIENDA : NO_GUSTO;
+    estado[i] = gusta[i] ? RECOMIENDA : NO_GUSTO;
     dioVista[i] = sim.dia;
     sim.vistas++;
     if (++sim.vistasCiudad[c] === 1 && sim.dia > 0) salida.eventos.push({tipo: 'ciudad', ciudad: c});

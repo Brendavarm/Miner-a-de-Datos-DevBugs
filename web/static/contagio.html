@@ -110,8 +110,8 @@
       <p class="nota" id="boom-fuentes"></p>
     </section>
     <section class="panel" aria-labelledby="g2">
-      <h2 id="g2">Quién la vio, por perfil <small>simulado</small></h2>
-      <p class="nota">Los mismos colores del mapa. Los perfiles son los de K-Means.</p>
+      <h2 id="g2">Quién la vio, por grupo <small>simulado</small></h2>
+      <p class="nota">Los mismos colores del mapa. Grupos según la tasa de «Me gusta» de cada persona, con los cortes del árbol de decisión.</p>
       <div id="perfiles"></div>
     </section>
     <section class="panel" aria-labelledby="g3">
@@ -126,8 +126,8 @@
       <div>
         <h3>Sale de los datos</h3>
         <ul>
-          <li>Cada bot es un usuario real de MovieLens, con su perfil de K-Means.</li>
-          <li>A quién le gusta: su nota real si calificó la película; si no, la que estima el modelo del proyecto. Con 4★ o más, la recomienda.</li>
+          <li>Cada bot es un usuario real de MovieLens. Su grupo sale de su tasa de «Me gusta», la variable que más pesa en el árbol.</li>
+          <li>A quién le gusta: si calificó la película, su nota real (4★ o más); si no, lo que predice el árbol de decisión del proyecto (probabilidad mayor que 0,5). Si le gusta, la recomienda.</li>
           <li>Cuánto habla de cine: según cuántas películas calificó.</li>
           <li>Dónde arrasó: la taquilla de su estreno en cada país, en las nueve películas de los botones. Allí es más fácil que convenzan.</li>
         </ul>
@@ -142,6 +142,6 @@
     <div class="scroll"><table><thead><tr><th scope="col">Día</th><th scope="col">Interés</th><th scope="col">La vieron</th><th scope="col">Otros estrenos</th></tr></thead><tbody id="tabla"></tbody></table></div>
   </details>
 </main>
-<footer>DevBugs · Escenario simulado: los resultados reales del recomendador están en <a href="/ensayo">Perfiles en directo</a>.</footer>
+<footer>DevBugs · Escenario simulado: los resultados reales del árbol están en <a href="/ensayo">Perfiles en directo</a>.</footer>
 </body>
 </html>

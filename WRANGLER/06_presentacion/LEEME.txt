@@ -1,1 +1,7 @@
-PENDIENTE - Informe final y diapositivas.
+Presentación del proyecto (árbol de decisión, variable le_gusta)
+
+- variable_y_metrica.html: variable objetivo y métrica principal, con guion y chuleta.
+- guia_de_estudio.html: guía del recomendador de la web (complemento).
+- guion_perfiles_en_directo.md: guion de la página /ensayo de la web.
+
+El informe final está entregado aparte (PDF).

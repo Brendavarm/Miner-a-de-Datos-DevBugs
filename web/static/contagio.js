@@ -388,7 +388,7 @@ function preparar(empezar = false) {
   $('marcha').hidden = false;
   const boom = taquilla.find(t => t.id === peli.id) ?? null;
   const origen = boom?.origen ?? CIUDADES[0].id;
-  sim = crear({notas: peli.notas, actividad: peli.actividad, boom, semilla, origen, piloto: $('piloto').checked});
+  sim = crear({gusta: peli.gusta, actividad: peli.actividad, boom, semilla, origen, piloto: $('piloto').checked});
   anotar('estreno', `Estreno en ${CIUDADES.find(c => c.id === origen).nombre} con ${REGLAS.estreno} invitados.`);
   $('erre').textContent = `R ${n2.format(sim.r)}`;
   $('erre-texto').textContent = sim.r >= 1.05 ? 'Cada espectador convence a más de uno: se propaga.'
@@ -414,8 +414,12 @@ async function elegir(id, empezar = false) {
   peli = d;
   const nombre = peli.anio ? `${peli.titulo} (${peli.anio})` : peli.titulo;
   $('titulo').textContent = nombre;
-  const gusta = peli.notas.filter(v => v >= REGLAS.gusta).length;
-  $('gusto').textContent = `Le gusta al ${Math.round(100 * gusta / peli.notas.length)} % de los bots: ${n0.format(peli.reales)} notas reales y ${n0.format(peli.notas.length - peli.reales)} estimadas por el modelo.`;
+  if (!perfiles) {  // los grupos del árbol son los mismos para todas las películas
+    perfiles = {nombres: peli.grupos, perfil: peli.grupo};
+    armarPerfiles();
+  }
+  const gusta = peli.gusta.reduce((a, b) => a + b, 0), predichas = peli.gusta.length - peli.reales;
+  $('gusto').textContent = `Le gusta al ${Math.round(100 * gusta / peli.gusta.length)} % de los bots. ${n0.format(peli.reales)} la calificaron (decide su nota real); para los otros ${n0.format(predichas)} decide el árbol de decisión, que predice «Me gusta» en ${n0.format(peli.arbol_gusta)}.`;
   $('poster').hidden = !peli.poster;
   if (peli.poster) { $('poster').src = peli.poster; $('poster').alt = `Póster de ${nombre}`; }
   for (const b of $('sugeridas').children) b.setAttribute('aria-pressed', Number(b.dataset.id) === peli.id);
@@ -487,8 +491,6 @@ const solo = new URLSearchParams(location.search).has('auto');  // /simulador?au
 if (solo) $('seguido').checked = true;
 colocarEtiquetas();
 fetch('/static/contagio-mapa.json').then(r => r.json()).then(d => { tierra = d; dibujarTierra(); }).catch(() => {});
-perfiles = await (await fetch('/static/contagio-perfiles.json')).json();
-armarPerfiles();
 taquilla = await (await fetch('/static/contagio-taquilla.json')).json();
 for (const {id, nombre} of taquilla) {
   const b = nodo('button', nombre);

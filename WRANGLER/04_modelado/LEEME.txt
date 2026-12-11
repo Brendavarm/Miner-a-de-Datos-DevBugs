@@ -1,5 +1,9 @@
 04 MODELADO — RECOMENDADOR CON MOVIELENS ML-LATEST-SMALL
 
+Es el modelo adicional de la aplicación web: estima cuántas estrellas pondría
+cada usuario para ordenar miles de películas. El modelo del proyecto es el
+árbol de decisión de 08_arbol_decision (variable objetivo le_gusta).
+
 Desde la raíz del repositorio:
     python WRANGLER/04_modelado/scripts/00_entrenar_todo.py
 

@@ -1,4 +1,4 @@
-<title>Guía de Estudio del Recomendador</title>
+<title>Guía de Estudio del Recomendador (complemento)</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800&family=Literata:opsz,wght@7..72,400;7..72,500;7..72,600&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
@@ -238,17 +238,22 @@ footer{
 <div class="wrap">
 
 <header>
-  <div class="kicker">Minería de datos · Sistema de recomendación · MovieLens ml-latest-small</div>
+  <div class="kicker">Minería de datos · Complemento: recomendador de la web · MovieLens ml-latest-small</div>
   <h1>Guía de estudio</h1>
   <p class="lede">Todo lo que hemos aclarado sobre el proyecto, ordenado para leer de corrido: qué se predice, con qué se mide, cómo se demuestra que funciona y qué contestar cuando pregunten.</p>
+  <div class="box key">
+    <h4>Antes de empezar: esta guía es del complemento</h4>
+    <p>El modelo del proyecto es el <b>árbol de decisión</b> que predice <code>le_gusta</code> (1 si la nota es 4★ o más): clasificación, con <b>exactitud 70,8 %</b> y AUC 0,781 frente a una línea base de 51,8 %. Se estudia en <code>variable_y_metrica.html</code> y en <code>WRANGLER/08_arbol_decision/arbol_decision.ipynb</code>.</p>
+    <p>Esta guía trata el <b>recomendador de la web</b>: una factorización matricial que estima las estrellas para ordenar miles de películas. Es un modelo adicional; no reemplaza al árbol.</p>
+  </div>
 </header>
 
 <nav class="toc">
   <h4>Contenido</h4>
   <ol>
     <li><a href="#m1">De qué va el proyecto</a></li>
-    <li><a href="#m2">La variable a optimizar</a></li>
-    <li><a href="#m3">La métrica principal</a></li>
+    <li><a href="#m2">La variable del recomendador</a></li>
+    <li><a href="#m3">La métrica del recomendador</a></li>
     <li><a href="#m4">La escalera de baselines</a></li>
     <li><a href="#m5">Cómo se prueba que está optimizado</a></li>
     <li><a href="#m6">¿No es copiar a Netflix?</a></li>
@@ -289,7 +294,7 @@ footer{
 
 <!-- ============ 2 ============ -->
 <section class="mod" id="m2">
-  <div class="mod-head"><span class="mod-n">02</span><h2>La variable a optimizar</h2></div>
+  <div class="mod-head"><span class="mod-n">02</span><h2>La variable del recomendador</h2></div>
 
   <p>Es una sola, y es la columna <code>rating</code> de <code>anexo_ml-latest-small/ml-latest-small/ratings.csv</code>.</p>
 
@@ -326,7 +331,7 @@ footer{
 
 <!-- ============ 3 ============ -->
 <section class="mod" id="m3">
-  <div class="mod-head"><span class="mod-n">03</span><h2>La métrica principal</h2></div>
+  <div class="mod-head"><span class="mod-n">03</span><h2>La métrica del recomendador</h2></div>
 
   <p>Es el <b>RMSE</b>, la raíz del error cuadrático medio. Se mide sobre las 20.168 calificaciones de prueba, después de recortar las predicciones a [0,5, 5].</p>
 
@@ -391,7 +396,7 @@ footer{
   <h3>Las cinco pruebas</h3>
   <ol class="plain">
     <li><b>Escalera de baselines</b>: demuestra que el modelo aporta. Con regla de descarte explícita: si no baja de 0,8677, el filtrado colaborativo no aporta nada sobre dos medias bien calculadas, y hay que escribirlo.</li>
-    <li><b>Umbral fijado antes de modelar</b> — RMSE ≤ 0,90 y MAE ≤ 0,70, declarados en el punto 3.1 <i>antes</i> de entrenar. Fijarlo después es acomodar la vara al resultado.</li>
+    <li><b>Umbral fijado antes de modelar</b> — MAE &lt; 0,70 (CN-1) y RMSE al menos un 10 % menor que el promedio de cada película (CN-2), declarados en el punto 3.1 <i>antes</i> de entrenar. Fijarlo después es acomodar la vara al resultado.</li>
     <li><b>Curva de hiperparámetros</b> — <b>esta es la respuesta literal a «¿cómo sabemos que ya está optimizado?»</b>. Se varía un parámetro y se grafica el error: si al subirlo empeora <i>y</i> al bajarlo también empeora, estás en el fondo del valle. Ese es el criterio de parada. Sin este gráfico solo puedes decir «no probé más configuraciones».</li>
     <li><b>Validación cruzada 5-fold</b>: pendiente; serviría para estimar la variación entre particiones.</li>
     <li><b>Ausencia de fuga de datos</b> — el test no se toca al entrenar, ni para normalizar, ni para filtrar, ni para elegir la época de parada (para eso hay una validación). Un RMSE bajo con fuga es un número falso, y es lo primero que se revisa.</li>
@@ -463,11 +468,19 @@ footer{
     <div class="fig red"><b>225</b><span>usuarios con menos de 50 calificaciones (36,9 %)</span></div>
   </div>
 
-  <h3>Los resultados</h3>
+  <h3>El modelo del proyecto (árbol de decisión)</h3>
+  <div class="figs">
+    <div class="fig gold"><b>70,8 %</b><span>exactitud en prueba (20.164 calificaciones)</span></div>
+    <div class="fig"><b>51,8 %</b><span>línea base: siempre «No me gusta»</span></div>
+    <div class="fig"><b>0,781</b><span>AUC del árbol</span></div>
+    <div class="fig"><b>71,3 %</b><span>regresión logística, solo de comparación</span></div>
+  </div>
+
+  <h3>Los resultados del recomendador</h3>
   <div class="figs">
     <div class="fig"><b>0,9730</b><span>RMSE del ranking de referencia (popularidad)</span></div>
     <div class="fig gold"><b>0,8677</b><span>el listón real a superar</span></div>
-    <div class="fig"><b>0,90</b><span>umbral de éxito comprometido</span></div>
+    <div class="fig"><b>0,70</b><span>umbral de MAE comprometido (CN-1); el modelo da 0,648</span></div>
     <div class="fig gold"><b>0,8478</b><span>nuestro modelo (factorización matricial)</span></div>
   </div>
 </section>
@@ -479,6 +492,7 @@ footer{
     <table>
       <thead><tr><th class="w">No digas / no hagas</th><th class="w">Lo correcto</th></tr></thead>
       <tbody>
+        <tr><td class="w">«El proyecto es de regresión: predecimos estrellas»</td><td class="w">El modelo del proyecto es el <b>árbol de decisión</b> y predice <code>le_gusta</code> (clasificación). Las estrellas las estima el recomendador, que es un complemento</td></tr>
         <tr><td class="w">«Esta es la variable optimizada» señalando el CSV</td><td class="w">Es la variable <b>a</b> optimizar. La optimizada es <code>r̂</code>, y sale en la fase 4</td></tr>
         <tr><td class="w">«El usuario ve la nota que predice el sistema»</td><td class="w">El usuario ve <b>una lista de 10</b>. Nunca ve un rating predicho ni un RMSE</td></tr>
         <tr><td class="w">«Nuestro RMSE es 0,848, que está muy bien»</td><td class="w">0,8478 se interpreta junto a los baselines. Di <b>«un 12,9 % mejor que el ranking de referencia»</b></td></tr>
@@ -498,12 +512,16 @@ footer{
   <p>Abre cada una e intenta contestarla antes de leer la respuesta.</p>
 
   <div class="cards">
-    <details class="card"><summary>¿Cuál es la variable a optimizar y por qué esa?</summary>
+    <details class="card"><summary>¿Cuál es la variable objetivo del proyecto?</summary>
+      <div class="ans"><p><code>le_gusta</code>: 1 si el usuario calificó la película con 4 estrellas o más, 0 si no. El 48,2 % de las calificaciones son «Me gusta». La predice el árbol de decisión y se mide con la exactitud (70,8 % en prueba, frente a 51,8 % de responder siempre «No me gusta»).</p></div>
+    </details>
+
+    <details class="card"><summary>¿Y qué estima el recomendador de la web?</summary>
       <div class="ans"><p>El <code>rating</code> r(u,i), de 0,5 a 5. Es la <b>única variable del dataset que expresa preferencia</b>: género y año describen las películas. Además es numérica, así que conserva el orden: un 5 no es igual que un 4, y esa diferencia es la que permite ordenar el Top-N.</p></div>
     </details>
 
-    <details class="card"><summary>¿Por qué regresión y no clasificación?</summary>
-      <div class="ans"><p>Porque la salida es un valor continuo en [0,5, 5], no una etiqueta. Se podría binarizar («le gusta / no le gusta» con 4 o más), pero <b>se perdería información</b>: no es lo mismo un 4 que un 5, y esa diferencia importa al ordenar. Por eso se evalúa con RMSE y MAE, que son métricas de regresión.</p></div>
+    <details class="card"><summary>¿Por qué el árbol clasifica y el recomendador estima estrellas?</summary>
+      <div class="ans"><p>Responden a preguntas distintas. El árbol decide <b>si una película le gustará a un usuario</b>: sí o no, y por eso es clasificación con exactitud. El recomendador tiene que <b>ordenar miles de películas</b> para armar un Top-10, y para eso le sirve una nota continua: no es lo mismo un 4 que un 5. Por eso se evalúa con RMSE y MAE.</p></div>
     </details>
 
     <details class="card"><summary>¿Por qué RMSE y no MAE?</summary>
@@ -545,17 +563,17 @@ footer{
   <div class="mod-head"><span class="mod-n">10</span><h2>Estado del proyecto</h2></div>
   <ul class="check">
     <li><span class="mk ok">HECHO</span><span><b>01 · Comprensión del negocio</b>: objetivo, tipo de tarea, variable y métrica (3.1, 3.2, 3.3)</span></li>
-    <li><span class="mk pend">FALTA</span><span><b>02 · Comprensión de los datos</b>: EDA pendiente de verificar o regenerar con ml-latest-small; <code>tags.csv</code> sí existe (3.683 etiquetas)</span></li>
+    <li><span class="mk ok">HECHO</span><span><b>02 · Comprensión de los datos</b>: análisis exploratorio del Hito 2 con ml-latest-small</span></li>
     <li><span class="mk ok">HECHO</span><span><b>03 · Preparación</b>: 100.836 filas de origen; 18 sin año de estreno se excluyen según la especificación (100.818 filas)</span></li>
     <li><span class="mk ok">HECHO</span><span><b>04 · Modelado</b>: 4 baselines y factorización matricial de 64 factores: <b>RMSE 0,8478</b> en test (−12,9 % frente a popularidad). Mejor época de validación: 28; el barrido amplio de factores está pendiente</span></li>
-    <li><span class="mk pend">POR VERIFICAR</span><span><b>Clasificación</b>: regresión logística (<code>07</code>) y árbol de decisión (<code>08</code>). Resultado en prueba: regresión logística con exactitud 71,3 % y AUC 0,785; árbol de profundidad 6 con exactitud 70,9 % y AUC 0,781. La línea base (clase mayoritaria) da 51,8 %.</span></li>
-    <li><span class="mk pend">FALTA</span><span><b>05 · Evaluación</b>: comparación de RMSE, curva precisión@K, mapa de calor de similitud, Top-N</span></li>
-    <li><span class="mk pend">FALTA</span><span><b>06 · Presentación</b>: informe y diapositivas</span></li>
+    <li><span class="mk ok">HECHO</span><span><b>Modelo del proyecto</b>: árbol de decisión (<code>08</code>), 6 niveles y 64 hojas. Exactitud 70,8 % y AUC 0,781 en prueba, frente a 51,8 % de la línea base. Regresión logística (<code>07</code>) como comparación: 71,3 % y AUC 0,785.</span></li>
+    <li><span class="mk ok">HECHO</span><span><b>05 · Evaluación</b>: fuga de información, punto de corte, calibración, errores, diez semillas y las 64 reglas, en el cuaderno del árbol</span></li>
+    <li><span class="mk ok">HECHO</span><span><b>06 · Presentación</b>: informe final del proyecto</span></li>
   </ul>
 
   <div class="box warn">
     <h4>Lo siguiente</h4>
-    <p>Fase 05: mejorar la cobertura del Top-10 (hoy 3,2 % del catálogo, medida en el cuaderno H3) y completar los gráficos de evaluación. Resultados actuales en <code>04_modelado/resultados/</code>.</p>
+    <p>Las recomendaciones del informe: en el árbol, medir la afinidad de cada usuario con los géneros, probar el corte 0,60 para bajar los falsos positivos y validar con una partición temporal. En el recomendador, mejorar la cobertura del Top-10 (hoy 3,2 % del catálogo; CN-3 no se cumple). Resultados del recomendador en <code>04_modelado/resultados/</code>.</p>
     <div class="f" style="margin:10px 0 0;white-space:normal">WRANGLER/04_modelado/resultados/baselines.json · mf_numpy.json · antes_despues.json</div>
   </div>
 </section>
