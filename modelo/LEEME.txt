@@ -1,0 +1,59 @@
+MODELO — REGRESIÓN DE LA NOTA FUTURA DE CADA USUARIO (MOVIELENS ML-LATEST-SMALL)
+
+Qué predice: la calificación r(u,i), de 0,5 a 5 estrellas, que un usuario dará a
+una película. Es una regresión: se mide con RMSE (métrica principal) y MAE.
+
+Desde la raíz del repositorio:
+    python modelo/scripts/00_entrenar_todo.py
+
+  particion.py ............. partición temporal por usuario (la usan todos)
+  03a_baselines.py ......... modelos de referencia (escalera de baselines)
+  03b_mf_numpy.py .......... factorización matricial y evaluación en prueba
+  03c_antes_despues.py ..... Precision@10 frente a popularidad (métrica secundaria)
+
+Los scripts generan los resultados en modelo/resultados/.
+resultados.html lee las nuevas métricas mediante un servidor HTTP local.
+escalera_baselines.html explica la escalera de modelos de referencia.
+
+PARTICIÓN TEMPORAL POR USUARIO (desde el 11/12/2026)
+
+Para cada usuario, ordenado por fecha: su 80 % de calificaciones más antiguo
+entrena y su 20 % más reciente es la prueba. Así se mide lo que pide el negocio:
+estimar las calificaciones FUTURAS de cada persona a partir de su pasado.
+La validación para la parada temprana es el 10 % más reciente del entrenamiento
+de cada usuario. Ajuste / validación / prueba: 73.084 / 7.812 / 19.940 filas.
+
+Antes se usaba un 20 % aleatorio de todas las notas: el modelo veía notas
+posteriores a las que tenía que predecir y las cifras eran más optimistas
+(RMSE 0,8478 con k=64). Ese historial queda en git.
+
+RESULTADOS EN PRUEBA (notas futuras, 19.940)
+
+  modelo                          RMSE     MAE
+  Media global                   1,0688   0,8360
+  Media por usuario              0,9648   0,7486
+  Media por película             1,0227   0,7867   <- ranking por popularidad
+  Media + sesgos (mu+bu+bi)      0,9010   0,6919   <- baseline a superar
+  Factorización matricial k=64   0,8840   0,6792   <- modelo vigente
+
+  Reduce el RMSE un 13,6 % frente a la media por película y un 1,9 % frente a
+  media + sesgos. Precision@10: 62,60 % frente a 58,13 % de la popularidad,
+  en 385 usuarios con 10 notas de prueba o más.
+
+CONFIGURACIÓN DEL MODELO: k=64
+
+El PR #4 propuso k=80, reg=0,040 y 50 épocas. Con la partición temporal:
+
+  configuración               RMSE validación   RMSE prueba   Precision@10
+  k=64, reg=0,045 (vigente)        0,8601          0,8840        62,60 %
+  k=80, reg=0,040                  0,8654          0,8853        62,91 %
+
+La configuración se elige con la validación, no con la prueba: k=80 tiene más
+error en validación, así que se mantiene k=64.
+
+Para repetir la comparación:
+    python modelo/scripts/03b_mf_numpy.py --k 80 --reg 0.040 --epochs 50
+y después volver a correr 00_entrenar_todo.py para dejar el modelo vigente.
+
+mf_numpy.json registra el protocolo de cada corrida: huella sha256 de
+ratings.csv, tipo de partición y tamaño de ajuste, validación y prueba.

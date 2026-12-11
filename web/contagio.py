@@ -1,4 +1,4 @@
-"""Datos del mapa de estrenos (/simulador): qué nota le pondría cada usuario a una película.
+"""Datos del simulador de estrenos (/simulador): qué nota le pondría cada usuario a una película.
 
 La simulación corre en el navegador (static/contagio-modelo.js). Aquí solo se entregan los datos:
 la nota real si el usuario calificó la película y, si no, la que estima el modelo del proyecto.

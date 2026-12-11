@@ -1,0 +1,137 @@
+================================================================================
+3.1  OBJETIVO DEL NEGOCIO
+     Proyecto: Sistema de recomendacion de peliculas por filtrado colaborativo
+     Dataset:  MovieLens ml-latest-small (100.836 calificaciones, 610 usuarios,
+               9.724 peliculas calificadas de un catalogo de 9.742)
+================================================================================
+
+
+ENUNCIADO DEL OBJETIVO DEL NEGOCIO
+--------------------------------------------------------------------------------
+
+Aumentar el consumo y la satisfaccion de los usuarios de la plataforma
+personalizando que pelicula se le muestra a cada uno, en lugar de mostrar a
+todos el mismo catalogo ordenado por popularidad.
+
+El usuario mediano ha calificado 70,5 peliculas, apenas el 0,72% del catalogo.
+Hay margen para ayudarle a descubrir peliculas que le gusten. La mayor parte
+de las peliculas calificadas tiene pocos votos: 9.274 de 9.724 tienen menos
+de 50. Personalizar puede darles visibilidad, aunque la cobertura real de las
+recomendaciones todavia debe medirse.
+
+
+EL PROBLEMA EN NUMEROS  (medidos sobre ratings.csv y movies.csv)
+--------------------------------------------------------------------------------
+
+1. EL USUARIO NO PUEDE VER EL CATALOGO ENTERO
+   Peliculas calificadas por usuario: mediana 70,5, media 165,3, minimo 20.
+   La mediana representa el 0,72% del catalogo; el 25% de los usuarios ha
+   calificado 35 peliculas o menos.
+   -> Hace falta ayudar a elegir entre muchas peliculas aun sin calificar.
+
+2. EL CATALOGO TIENE UNA COLA LARGA
+   Las 100 peliculas mas calificadas (1,03% del catalogo) concentran el 16,1%
+   de las calificaciones. Las 500 mas calificadas (5,13%) concentran el 43,4%.
+   El 80% de la actividad cae sobre 2.225 peliculas calificadas (22,9%).
+   9.274 peliculas calificadas (95,4%) tienen menos de 50 votos;
+   7.455 (76,7%) tienen menos de 10. Hay 18 peliculas del catalogo sin votos.
+   -> Un ranking unico deja poco espacio a las peliculas menos conocidas.
+
+3. LA POPULARIDAD NO SIRVE PARA TODOS: LOS GUSTOS SON DISTINTOS
+   Media de calificacion por usuario: de 1,275 a 5,000 estrellas
+   (desviacion tipica entre usuarios: 0,481).
+   Media por pelicula calificada: desviacion tipica 0,870.
+   -> Hay diferencias de escala y de gusto que un unico ranking no capta.
+
+4. LA INFORMACION EXISTE
+   100.836 calificaciones, 0 nulos, 0 pares usuario-pelicula duplicados y
+   0 notas fuera de la escala de 0,5 a 5, con medias estrellas.
+   Matriz usuario x pelicula calificada de 610 x 9.724 = 5.931.640 celdas,
+   con 100.836 observadas (1,70%) y 5.830.804 sin nota (98,30%).
+   En la preparacion se excluyen 18 filas sin anio de estreno: quedan 100.818.
+   -> El activo ya esta; las notas faltantes son el objetivo de prediccion.
+
+
+CRITERIOS DE EXITO DEL NEGOCIO  (como sabremos que funciono)
+--------------------------------------------------------------------------------
+
+  CN-1  Acierto percibido: MAE <= 0,70 estrellas en prueba.
+
+  CN-2  Utilidad frente al ranking por media de pelicula: reducir su RMSE
+        al menos un 10% (referencia medida: RMSE 1,0227).
+
+  CN-3  Aprovechamiento del catalogo: medir la cobertura del Top-N y buscar
+        recomendaciones mas alla de las peliculas mas calificadas.
+
+  CN-4  Cobertura de usuarios: dar recomendaciones a los 610 usuarios,
+        incluidos los 225 (36,9%) con menos de 50 calificaciones.
+
+
+TRADUCCION A OBJETIVO DE MINERIA DE DATOS
+--------------------------------------------------------------------------------
+
+Objetivo tecnico:
+  Estimar r(u,i) para los pares usuario-pelicula sin nota en la escala
+  [0,5, 5], es decir, las proximas calificaciones de cada usuario a partir
+  de su historial, minimizando el RMSE, y construir un Top-N personalizado.
+
+Criterios de exito tecnicos, con la linea base medida (particion temporal por
+usuario: su 80% mas antiguo entrena y su 20% mas reciente es la prueba;
+19.940 calificaciones de prueba):
+
+      Modelo                          RMSE     MAE
+      ------------------------------  -----   -----
+      Media global (3,5141)           1,069   0,836
+      Media por usuario               0,965   0,749
+      Media por pelicula              1,023   0,787   <- ranking de referencia
+      Media + sesgos (mu+bu+bi)       0,901   0,692   <- baseline a superar
+      Factorizacion matricial (k=64)  0,884   0,679   <- modelo entrenado
+
+  Origen: modelo/resultados/baselines.json y mf_numpy.json.
+  Se comparan sobre la misma particion de prueba.
+
+  CT-1  RMSE <= 0,90 en test (mejora >= 12,0% sobre media por pelicula).
+  CT-2  MAE  <= 0,70 en test (mejora >= 11,0% sobre media por pelicula).
+  CT-3  Superar el baseline mu+bu+bi (RMSE 0,901).
+
+  Resultado medido con la factorizacion matricial (mf_numpy.json):
+  RMSE 0,8840 y MAE 0,6792 en test. Reduce el RMSE un 13,6% frente a la
+  media por pelicula y un 1,9% frente a media + sesgos. Cumple CT-1 a CT-3.
+  Cobertura del Top-10 (cuaderno H3): 3,2% del catalogo (315 de 9.724),
+  lejos de la meta de 22,9%. CN-3 no se cumple.
+
+
+COMO SE DEFIENDE EN UNA FRASE
+--------------------------------------------------------------------------------
+
+"Con 100.836 calificaciones de 610 usuarios podemos predecir preferencias:
+nuestro modelo logra RMSE 0,8840 y MAE 0,6792 en prueba, y reduce el RMSE
+un 13,6% respecto al ranking por media de pelicula."
+
+
+NUMEROS FUENTE  (para citar en la diapositiva)
+--------------------------------------------------------------------------------
+
+  Calificaciones .......................... 100.836
+  Usuarios ................................ 610
+  Peliculas calificadas / catalogo ........ 9.724 / 9.742
+  Peliculas sin ningun voto ............... 18
+  Periodo ................................. mar-1996 a sep-2018 (UTC)
+  Escala .................................. 0,5 a 5, en medias estrellas
+  Media global de los datos ............... 3,5016 (desv. 1,0425)
+  Calificaciones >= 4 ..................... 48.580 (48,2%)
+  Calificaciones <= 2 ..................... 13.523 (13,4%)
+  Calificadas por usuario ................. mediana 70,5 / media 165,3 / min 20 / max 2.698
+  Cuartiles por usuario ................... Q1 35 | Q2 70,5 | Q3 168 | P90 400,3
+  Usuarios con < 50 ....................... 225 (36,9%)
+  Top 100 peliculas ....................... 16,1% de las calificaciones
+  Top 500 peliculas ....................... 43,4% de las calificaciones
+  Peliculas que acumulan el 80% .......... 2.225 (22,9% de las calificadas)
+  Peliculas calificadas con < 50 votos ... 9.274 (95,4%)
+  Peliculas calificadas con < 10 votos ... 7.455 (76,7%)
+  Celdas de la matriz ..................... 5.931.640
+  Celdas observadas ....................... 100.836 (1,70%)
+  Celdas sin nota ......................... 5.830.804 (98,30%)
+  Calidad: nulos / pares duplicados / fuera de rango ... 0 / 0 / 0
+
+================================================================================

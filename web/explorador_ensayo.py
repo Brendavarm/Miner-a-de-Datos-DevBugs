@@ -1,9 +1,14 @@
 """Cobertura de MovieLens y notas de prueba para todos sus usuarios."""
 
+import sys
 import unicodedata
+from pathlib import Path
 
 import numpy as np
 from flask import jsonify, request
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'modelo' / 'scripts'))
+from particion import particion as particion_temporal  # noqa: E402  la misma del entrenamiento
 
 
 def normalizar(texto):
@@ -13,9 +18,9 @@ def normalizar(texto):
 
 def registrar_explorador(app, peliculas, ratings, protocolo, predecir, minimo, k, posters):
     particion = protocolo['particion']
-    corte = particion['train']
-    indices = np.random.default_rng(protocolo['seed']).permutation(len(ratings))
-    prueba = ratings.iloc[indices[corte:]]
+    _, i_prueba = particion_temporal(ratings)
+    prueba = ratings.loc[i_prueba]
+    corte = len(ratings) - len(prueba)
     por_usuario = ratings.groupby('userId').size().to_dict()
     pruebas_usuario = dict(tuple(prueba.groupby('userId')))
     por_pelicula = ratings.groupby('movieId')['userId'].nunique()

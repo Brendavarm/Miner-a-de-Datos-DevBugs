@@ -66,7 +66,7 @@ async function mostrarResumen() {
       li.textContent = texto;
       return li;
     }));
-    $('particion').textContent = `Se reservaron ${cantidad(r.prueba)} calificaciones para prueba (semilla ${r.semilla}). De las ${cantidad(r.entrenamiento)} de entrenamiento, ${cantidad(r.validacion)} sirvieron para elegir el número de épocas antes del entrenamiento final. La Precisión@${r.k} se calcula para quienes tienen al menos ${r.k} notas de prueba.`;
+    $('particion').textContent = `Para cada usuario se reservó su 20 % de calificaciones más recientes como prueba: ${cantidad(r.prueba)} en total. El modelo aprendió con las ${cantidad(r.entrenamiento)} anteriores, de las que las ${cantidad(r.validacion)} más recientes de cada usuario sirvieron para elegir el número de épocas antes del entrenamiento final. La Precisión@${r.k} se calcula para quienes tienen al menos ${r.k} notas de prueba.`;
     $('ausencias').textContent = `Está registrado el ${porcentaje.format(r.densidad)} de las ${cantidad(r.posibles)} combinaciones usuario–película. Las ${cantidad(r.sin_registro)} restantes son pares sin nota registrada; tampoco indican cuántas personas vieron cada película.`;
     $('resumen-estado').hidden = true;
     $('contexto').hidden = false;

@@ -60,7 +60,7 @@ def imagenes(titulos):
 
 
 def main(limite=None):
-    raiz = AQUI.parent / 'anexo_ml-latest-small' / 'ml-latest-small'
+    raiz = AQUI.parent / 'datos' / 'ml-latest-small'
     links = pd.read_csv(raiz / 'links.csv').dropna(subset=['imdbId'])
     # primero las más calificadas: si se corta a medias, las importantes ya están
     n = pd.read_csv(raiz / 'ratings.csv').groupby('movieId').size()

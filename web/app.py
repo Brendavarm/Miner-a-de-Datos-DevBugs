@@ -1,7 +1,7 @@
 """Cartelera MovieLens: panel público del dataset + recomendaciones privadas.
 
 Recomienda con el modelo del proyecto (factorización matricial de
-WRANGLER/04_modelado/scripts/03b_mf_numpy.py). Si el modelo no existe, lo entrena al arrancar (~15 s).
+modelo/scripts/03b_mf_numpy.py). Si el modelo no existe, lo entrena al arrancar (~15 s).
 
 Uso, desde la raíz del repo:  .venv/bin/python web/app.py   →  http://localhost:5000
 """
@@ -22,14 +22,14 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from flask import Flask, jsonify, request, send_from_directory, session
+from flask import Flask, abort, jsonify, request, send_file, send_from_directory, session
 
 from contagio import registrar_contagio
 from explorador_ensayo import registrar_explorador
 
 RAIZ = Path(__file__).resolve().parent.parent
-DATOS = RAIZ / 'anexo_ml-latest-small' / 'ml-latest-small'
-RESULTADOS = RAIZ / 'WRANGLER' / '04_modelado' / 'resultados'
+DATOS = RAIZ / 'datos' / 'ml-latest-small'
+RESULTADOS = RAIZ / 'modelo' / 'resultados'
 CREDENCIALES = Path(__file__).parent / 'credenciales.toml'
 MIN_RATINGS_RECOMENDABLE = 10  # con menos votos la predicción de una película es poco fiable
 N_RECS = 10  # mismo tamaño de lista que la Precision@10 de 03c_antes_despues.py
@@ -52,7 +52,12 @@ movies['n'] = movies['n'].fillna(0).astype(int)
 movies = movies.set_index('movieId', drop=False).rename_axis(None)  # sin nombre: evita choques en merge
 # Pósters de Wikipedia generados por web/obtener_posters.py; sin el archivo la web usa portadas tipográficas
 _posters = Path(__file__).parent / 'posters.json'
-POSTERS = {int(k): v for k, v in json.loads(_posters.read_text()).items()} if _posters.exists() else {}
+POSTERS_WIKI = {int(k): v for k, v in json.loads(_posters.read_text()).items()} if _posters.exists() else {}
+# El navegador los pide a /poster/<id>: si los pidiera a Wikimedia directamente, una página con muchos
+# pósters recibe 429 (demasiadas peticiones). Flask baja cada uno una vez y lo guarda en disco.
+POSTERS = {mid: f'/poster/{mid}' for mid in POSTERS_WIKI}
+CACHE_POSTERS = Path(__file__).parent / 'cache_posters'
+_bajando_poster = threading.Lock()
 
 
 def ficha(mid):
@@ -132,10 +137,10 @@ def construir_publico():
 # Se entrena si falta el modelo o si es más viejo que los scripts o los datos
 # (por ejemplo, tras un git pull que cambia la configuración del modelo).
 _modelo = RESULTADOS / 'modelo_mf.npz'
-_fuentes = [*(RAIZ / 'WRANGLER/04_modelado/scripts').glob('*.py'), DATOS / 'ratings.csv']
+_fuentes = [*(RAIZ / 'modelo/scripts').glob('*.py'), DATOS / 'ratings.csv']
 if not _modelo.exists() or _modelo.stat().st_mtime < max(f.stat().st_mtime for f in _fuentes):
     print('Entrenando el modelo del proyecto (falta o está desactualizado)...', flush=True)
-    subprocess.run([sys.executable, str(RAIZ / 'WRANGLER/04_modelado/scripts/00_entrenar_todo.py')], check=True)
+    subprocess.run([sys.executable, str(RAIZ / 'modelo/scripts/00_entrenar_todo.py')], check=True)
 mf = np.load(RESULTADOS / 'modelo_mf.npz', allow_pickle=True)
 P, Q, bu, bi, mu = mf['P'], mf['Q'], mf['bu'], mf['bi'], float(mf['mu'])
 u_idx = {int(u): i for i, u in enumerate(mf['users'])}
@@ -236,7 +241,7 @@ def inicio():
 
 @app.get('/ensayo')
 def ensayo():
-    # Perfiles en directo: página autónoma con los datos incrustados (los genera web/generar_ensayo.py)
+    # Predicciones en directo: página autónoma con los datos incrustados (los genera web/generar_ensayo.py)
     return send_from_directory(app.static_folder, 'ensayo.html')
 
 
@@ -262,6 +267,28 @@ UA_WIKI = {'User-Agent': 'CarteleraMovieLens/1.0 (proyecto academico de mineria 
 def _json(url):
     with urllib.request.urlopen(urllib.request.Request(url, headers=UA_WIKI), timeout=15) as r:
         return json.load(r)
+
+
+@app.get('/poster/<int:mid>')
+def poster(mid):
+    url = POSTERS_WIKI.get(mid)
+    if not url:
+        abort(404)
+    archivo = CACHE_POSTERS / f'{mid}{Path(urllib.parse.urlparse(url).path).suffix.lower()}'
+    if not archivo.exists():
+        with _bajando_poster:  # de uno en uno: a las ráfagas Wikimedia responde 429
+            if not archivo.exists():
+                try:
+                    with urllib.request.urlopen(urllib.request.Request(url, headers=UA_WIKI), timeout=20) as r:
+                        imagen = r.read()
+                except Exception as e:  # sin red o con límite: la página muestra la portada con el título
+                    app.logger.warning('Póster %s no disponible: %s', mid, e)
+                    return jsonify(error='Póster no disponible.'), 503
+                CACHE_POSTERS.mkdir(exist_ok=True)
+                temporal = archivo.with_suffix('.parcial')
+                temporal.write_bytes(imagen)
+                temporal.replace(archivo)
+    return send_file(archivo, max_age=30 * 24 * 3600)
 
 
 def buscar_sinopsis(imdb):

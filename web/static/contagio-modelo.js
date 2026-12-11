@@ -1,9 +1,9 @@
-// Contagio de una película entre 610 bots, uno por usuario de MovieLens.
+// Boca a boca de una película entre 610 personas, una por cada usuario de MovieLens.
 // Sin interfaz: crear() arma la simulación y paso() avanza un día. Con la misma semilla sale siempre lo mismo.
 //
-// Qué viene de los datos: la nota de cada bot (la real o la que estima el modelo del proyecto), su perfil de
-// K-Means, cuántas películas calificó y, si se conoce, la taquilla real de la película en cada país (boom).
-// Todo lo de REGLAS y el reparto de bots por ciudad son supuestos de la simulación.
+// Sale del modelo de regresión: la nota (0,5 a 5★) que cada persona le pondría a la película; si ya la
+// calificó, su nota real. Cuanto más alta la nota, más la recomienda. Sale de los datos: cuánto habla de cine
+// cada persona (cuántas películas calificó). Todo lo de REGLAS y el reparto por ciudades son supuestos.
 
 // lado: dónde va el nombre respecto al punto. En Europa los puntos están algo separados para que no se monten.
 export const CIUDADES = [
@@ -33,21 +33,17 @@ export const CIUDADES = [
   {id: 'sidney', nombre: 'Sídney', pais: 'AU', lon: 150, lat: -33.5, lado: 'der'},
 ];
 export const REGLAS = {
-  gusta: 4,            // estrellas desde las que un bot recomienda la película
-  estreno: 8,          // invitados a la primera función
-  contactos: .7,       // conversaciones por día de quien la acaba de ver
-  convencer: .5,       // probabilidad de que una conversación lleve a verla
-  vidaMedia: 7,        // días en que se reduce a la mitad lo que habla de ella
-  olvido: .1,          // por debajo de esto deja de recomendarla
-  viaje: .25,          // parte de las conversaciones que es con otra ciudad
-  // el éxito real en cada país hace más o menos fácil convencer allí; normal = lo que vende un éxito corriente
-  boom: {normal: {entradas: 8, dolares: .5}, exponente: .7, min: .4, max: 2},
-  viral: {prob: .04, interes: .05, factor: 1.8, dias: 4},
-  rivales: {desde: .1, base: .005, extra: .015},  // otros estrenos: crecen cuando la película ya se nota
-  promos: 3, invitados: 6, cadaPromo: 4, caida: .5, sinVer: .4,
-  fin: {fraccion: .1, dias: 3}, tope: 240,
+  estreno: 8,      // personas que la ven el primer día
+  charlas: .8,     // conversaciones por día de alguien que acaba de verla (más si habla mucho de cine)
+  vidaMedia: 4,    // días en que se reduce a la mitad lo que habla de ella
+  olvido: .1,      // por debajo de esto ya no habla de ella
+  viaje: .25,      // parte de las conversaciones que es con otra ciudad
+  tope: 240,       // días como máximo
 };
-export const SIN_VER = 0, RECOMIENDA = 1, NO_GUSTO = 2, YA_NO_HABLA = 3;
+export const SIN_VER = 0, LA_VIO = 1;
+
+// Cuánto la recomienda según su nota: con 3★ o menos nada, con 4★ a medias, con 5★ todo lo que puede
+export const entusiasmo = nota => Math.min(1, Math.max(0, (nota - 3) / 2));
 
 function azar(semilla) {  // mulberry32
   let s = semilla >>> 0;
@@ -58,7 +54,7 @@ function azar(semilla) {  // mulberry32
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
-// Quien más películas califica, más habla de cine y más le hablan de él (promedio 1 entre todos los bots)
+// Quien más películas califica, más habla de cine (promedio 1 entre todas las personas)
 export function sociabilidad(actividad) {
   const orden = [...actividad].sort((a, b) => a - b);
   const mediana = orden[Math.floor(orden.length / 2)];
@@ -68,56 +64,21 @@ export function sociabilidad(actividad) {
 }
 const fuerza = edad => 2 ** (-edad / REGLAS.vidaMedia);
 
-// R: a cuántos bots convence, de media, cada nuevo espectador. Por encima de 1 se propaga; por debajo se apaga
-export function reproductivo(notas, social, pega) {
-  let dias = 0;
-  for (let edad = 1; fuerza(edad) >= REGLAS.olvido; edad++) dias += fuerza(edad);
-  // social al cuadrado: quien más conversa llega antes a verla y además la cuenta más
-  const porBot = notas.reduce((t, nota, i) => t + (nota >= REGLAS.gusta ? social[i] ** 2 : 0), 0) / notas.length;
-  return REGLAS.contactos * REGLAS.convencer * dias * porBot * pega.reduce((a, b) => a + b, 0) / pega.length;
-}
-
-// Cuánto más fácil es convencer en cada ciudad según su taquilla real: 1 es lo normal
-export function empuje(boom) {
-  if (!boom) return CIUDADES.map(() => 1);
-  const {normal, exponente, min, max} = REGLAS.boom;
-  const datos = CIUDADES.map(c => boom.paises[c.pais]?.boom);
-  const hay = datos.filter(v => v !== undefined);
-  // punto medio entre un éxito corriente y lo que vendió esta película: cuentan el éxito total y las diferencias
-  const medio = Math.sqrt(normal[boom.unidad] * hay.reduce((a, b) => a + b, 0) / hay.length);
-  const pega = datos.map(v => v === undefined ? v : Math.min(max, Math.max(min, (v / medio) ** exponente)));
-  const tipico = pega.filter(v => v !== undefined).reduce((a, b) => a + b, 0) / hay.length;
-  return pega.map(v => v ?? tipico);  // sin dato: como la media de las que sí lo tienen
-}
-
-export function crear({notas, actividad, boom = null, semilla = 42, origen = 'los-angeles', piloto = true}) {
+export function crear({notas, actividad, semilla = 42, origen = 'los-angeles'}) {
   const rnd = azar(semilla);
-  const N = notas.length;
-  const social = sociabilidad(actividad), masSocial = Math.max(...social), pega = empuje(boom);
+  const N = notas.length, social = sociabilidad(actividad), ganas = notas.map(entusiasmo);
   const estado = new Uint8Array(N), dioVista = new Int16Array(N).fill(-1);
 
-  // reparto de bots por ciudad (MovieLens no trae país: se sortea, y siempre igual)
-  const ciudadDe = new Uint8Array(N);
+  // reparto por ciudad (MovieLens no trae país: se sortea, y siempre igual)
+  const ciudadDe = new Uint8Array(N), vecinos = CIUDADES.map(() => []);
   const sorteo = azar(2026), mezcla = Array.from({length: N}, (_, i) => i);
   for (let i = N - 1; i > 0; i--) {
     const j = Math.floor(sorteo() * (i + 1));
     [mezcla[i], mezcla[j]] = [mezcla[j], mezcla[i]];
   }
-  const vecinos = CIUDADES.map(() => []);
-  mezcla.forEach((bot, k) => {
-    const c = k % CIUDADES.length;
-    ciudadDe[bot] = c;
-    vecinos[c].push(bot);
-  });
+  mezcla.forEach((bot, k) => { ciudadDe[bot] = k % CIUDADES.length; vecinos[k % CIUDADES.length].push(bot); });
 
-  const sim = {
-    dia: 0, N, estado, ciudadDe, vecinos, piloto, r: reproductivo(notas, social, pega),
-    interes: 0, maximo: 0, diaMaximo: 0, vistas: 0, rivales: 0, promos: REGLAS.promos,
-    historia: [], vistasCiudad: CIUDADES.map(() => 0), fin: null,
-  };
-  const viral = CIUDADES.map(() => 0);
-  let bajos = 0, ultimaPromo = -99, salida = null;
-
+  const sim = {dia: 0, N, notas, estado, ciudadDe, vecinos, vistas: 0, hablan: 0, historia: [], fin: null};
   const entero = n => Math.floor(rnd() * n);
   const poisson = media => {
     const limite = Math.exp(-media);
@@ -125,108 +86,49 @@ export function crear({notas, actividad, boom = null, semilla = 42, origen = 'lo
     while (p > limite) { k++; p *= rnd(); }
     return k;
   };
-  function conocido(c) {  // con quién conversa: es más fácil dar con quien más habla de cine
-    for (;;) {
-      const i = vecinos[c][entero(vecinos[c].length)];
-      if (rnd() * masSocial < social[i]) return i;
-    }
-  }
+  const habla = i => estado[i] === LA_VIO && ganas[i] > 0 && fuerza(sim.dia - dioVista[i]) >= REGLAS.olvido;
   function ver(i) {
-    if (estado[i] !== SIN_VER) return false;
-    const c = ciudadDe[i];
-    estado[i] = notas[i] >= REGLAS.gusta ? RECOMIENDA : NO_GUSTO;
+    if (estado[i] !== SIN_VER) return;
+    estado[i] = LA_VIO;
     dioVista[i] = sim.dia;
     sim.vistas++;
-    if (++sim.vistasCiudad[c] === 1 && sim.dia > 0) salida.eventos.push({tipo: 'ciudad', ciudad: c});
-    return true;
   }
-  function invitar(c, cuantos) {
-    const libres = vecinos[c].filter(i => estado[i] === SIN_VER);
-    for (let k = 0; k < cuantos && libres.length; k++) ver(libres.splice(entero(libres.length), 1)[0]);
+  function contar() {
+    sim.hablan = 0;
+    for (let i = 0; i < N; i++) if (habla(i)) sim.hablan++;
+    sim.historia.push({dia: sim.dia, vistas: sim.vistas, hablan: sim.hablan});
   }
-  function medir() {
-    let suma = 0;
-    for (let i = 0; i < N; i++) if (estado[i] === RECOMIENDA) suma += fuerza(sim.dia - dioVista[i]);
-    sim.interes = suma / N;
-    if (sim.interes > sim.maximo) { sim.maximo = sim.interes; sim.diaMaximo = sim.dia; }
-    sim.historia.push({dia: sim.dia, interes: sim.interes, vistas: sim.vistas, rivales: sim.rivales});
-  }
-  const sinVer = c => 1 - sim.vistasCiudad[c] / vecinos[c].length;
-
-  sim.promocionar = (c, quien = 'persona') => {  // la única intervención posible; el piloto usa la misma
-    if (sim.fin || sim.promos === 0 || sinVer(c) === 0) return false;
-    sim.promos--;
-    ultimaPromo = sim.dia;
-    const propia = salida === null;
-    if (propia) salida = {vuelos: [], eventos: []};
-    salida.eventos.push({tipo: 'promo', ciudad: c, quien});
-    invitar(c, REGLAS.invitados);
-    const eventos = salida.eventos;
-    if (propia) salida = null;
-    return eventos;
-  };
 
   sim.paso = () => {
-    if (sim.fin) return {vuelos: [], eventos: []};
+    if (sim.fin) return [];
     sim.dia++;
-    salida = {vuelos: [], eventos: []};
-
-    const parte = sim.vistas / N;
-    if (parte >= REGLAS.rivales.desde) {
-      if (sim.rivales === 0) salida.eventos.push({tipo: 'rivales'});
-      sim.rivales = Math.min(1, sim.rivales + REGLAS.rivales.base + REGLAS.rivales.extra * parte);
-    }
-    CIUDADES.forEach((_, c) => { if (viral[c] > 0) viral[c]--; });
-    if (sim.interes >= REGLAS.viral.interes && rnd() < REGLAS.viral.prob) {
-      const c = entero(CIUDADES.length);
-      if (sim.vistasCiudad[c] > 0 && sinVer(c) > .1) {
-        viral[c] = REGLAS.viral.dias;
-        salida.eventos.push({tipo: 'viral', ciudad: c});
-      }
-    }
-
-    const nuevos = [];
+    const nuevos = [], vuelos = [];
     for (let i = 0; i < N; i++) {
-      if (estado[i] !== RECOMIENDA) continue;
-      const f = fuerza(sim.dia - dioVista[i]);
-      if (f < REGLAS.olvido) { estado[i] = YA_NO_HABLA; continue; }
+      if (!habla(i)) continue;
       const c = ciudadDe[i];
-      const charlas = poisson(REGLAS.contactos * social[i] * f * (viral[c] ? REGLAS.viral.factor : 1));
-      for (let k = 0; k < charlas; k++) {
+      for (let k = poisson(REGLAS.charlas * social[i] * fuerza(sim.dia - dioVista[i])); k > 0; k--) {
         const viaja = rnd() < REGLAS.viaje;
         const destino = viaja ? (c + 1 + entero(CIUDADES.length - 1)) % CIUDADES.length : c;
-        const otro = conocido(destino);
-        if (estado[otro] === SIN_VER && rnd() < REGLAS.convencer * pega[destino] * (1 - sim.rivales)) {
+        const otro = vecinos[destino][entero(vecinos[destino].length)];
+        if (estado[otro] === SIN_VER && rnd() < ganas[i]) {  // convence más cuanto mejor nota le pondría
           nuevos.push(otro);
-          if (viaja) salida.vuelos.push({de: c, a: destino});
+          if (viaja) vuelos.push({de: c, a: destino});
         }
       }
     }
     nuevos.forEach(ver);
-    medir();
-
-    // piloto automático: si el interés cae, promociona donde más falta por verla y mejor funciona
-    const masLibre = CIUDADES.map((_, c) => c).sort((a, b) => sinVer(b) * pega[b] - sinVer(a) * pega[a])[0];
-    const puedePromo = sim.piloto && sim.promos > 0 && sinVer(masLibre) >= REGLAS.sinVer;
-    if (puedePromo && sim.interes <= REGLAS.caida * sim.maximo && sim.dia - ultimaPromo >= REGLAS.cadaPromo) {
-      sim.promocionar(masLibre, 'piloto');
-      bajos = 0;
-    } else {
-      bajos = sim.interes <= REGLAS.fin.fraccion * sim.maximo ? bajos + 1 : 0;
-    }
-    const acabo = bajos >= REGLAS.fin.dias && !puedePromo;
-    if (acabo || sim.vistas === N || sim.dia >= REGLAS.tope) {
-      sim.fin = sim.vistas === N ? 'todos' : sim.maximo === 0 ? 'nadie' : acabo ? 'interes' : 'tope';
-    }
-    const hecho = salida;
-    salida = null;
-    return hecho;
+    contar();
+    if (sim.vistas === N) sim.fin = 'todos';
+    else if (sim.hablan === 0) sim.fin = 'apagado';
+    else if (sim.dia >= REGLAS.tope) sim.fin = 'tope';
+    return vuelos;
   };
 
   // día 0: el estreno
-  salida = {vuelos: [], eventos: []};
-  invitar(CIUDADES.findIndex(c => c.id === origen), REGLAS.estreno);
-  salida = null;
-  medir();
+  const sala = vecinos[CIUDADES.findIndex(c => c.id === origen)];
+  const libres = [...sala];
+  for (let k = 0; k < REGLAS.estreno; k++) ver(libres.splice(entero(libres.length), 1)[0]);
+  contar();
+  if (sim.hablan === 0) sim.fin = 'apagado';
   return sim;
 }

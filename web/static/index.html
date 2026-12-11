@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Cartelera MovieLens</title>
-  <meta name="description" content="Las cifras del dataset MovieLens y recomendaciones de películas con el modelo del proyecto DevBugs.">
+  <meta name="description" content="Las cifras del dataset MovieLens y un modelo de regresión que estima la nota que cada persona le pondría a cada película.">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231a1330'/%3E%3Ctext x='16' y='23' font-family='Arial Narrow,sans-serif' font-weight='900' font-size='19' text-anchor='middle' fill='%23ffc857'%3EML%3C/text%3E%3C/svg%3E">
   <link rel="preconnect" href="https://upload.wikimedia.org">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -42,7 +42,7 @@
     <section class="hero" id="arriba" aria-labelledby="hero-titulo">
       <div class="hero-texto">
         <h1 id="hero-titulo">¿Qué vemos<br>esta noche?</h1>
-        <p class="hero-sub" id="hero-sub">Explora las calificaciones reales de MovieLens y deja que el modelo del proyecto arme una cartelera a medida para cualquier persona del dataset.</p>
+        <p class="hero-sub" id="hero-sub">Explora las calificaciones reales de MovieLens y mira cómo el modelo del proyecto estima la nota que cada persona le pondría a las películas que aún no vio.</p>
         <div class="hero-acciones">
           <a class="btn btn-primario btn-grande" href="#cartelera">Ver recomendaciones</a>
           <a class="btn btn-secundario btn-grande" href="#cifras">Explorar los datos</a>
@@ -151,7 +151,7 @@
     </section>
 
     <section class="seccion" id="modelo" aria-labelledby="mod-titulo">
-      <h2 id="mod-titulo">Cómo acierta el recomendador</h2>
+      <h2 id="mod-titulo">Cómo estima tus próximas notas</h2>
       <p class="intro" id="mod-intro"></p>
       <div class="rejilla-gen">
         <figure class="panel">
@@ -161,14 +161,14 @@
         </figure>
         <div class="panel panel-p10" id="p10"></div>
       </div>
-      <p class="intro"><a class="btn" href="/ensayo">Verlo usuario por usuario: Perfiles en directo →</a></p>
+      <p class="intro"><a class="btn" href="/ensayo">Verlo usuario por usuario: Predicciones en directo →</a></p>
     </section>
 
     <section class="seccion cartelera" id="cartelera" aria-labelledby="cart-titulo">
       <h2 id="cart-titulo">Tu cartelera</h2>
 
       <div class="bloqueo" id="bloqueo">
-        <p>Inicia sesión y elige una persona del dataset. El modelo revisa las más de 9.000 películas que no ha calificado y te muestra las diez que más le gustarían.</p>
+        <p>Inicia sesión y elige una persona del dataset. El modelo estima la nota que le pondría a cada una de las más de 9.000 películas que no ha calificado y te muestra las diez con la nota más alta.</p>
         <button class="btn btn-primario btn-grande" type="button" data-abrir-login>Iniciar sesión</button>
       </div>
 

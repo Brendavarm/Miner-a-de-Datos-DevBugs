@@ -16,13 +16,16 @@ Thumbs.db
 desktop.ini
 
 # Resultados generados por el entrenamiento local
-WRANGLER/04_modelado/resultados/
+modelo/resultados/
 
-# Carpetas que crean los cuadernos del anexo al ejecutarse
-anexo_ml-latest-small/output/
-anexo_ml-latest-small/output_arbol_decision/
-anexo_ml-latest-small/output_kmeans/
+# Carpetas que crean los cuadernos de clase al ejecutarse
+clases/hito2_eda/output/
+clases/hito3_arbol_decision/output_arbol_decision/
+clases/hito4_kmeans/output_kmeans/
 
 # Credenciales locales de la web (las crea iniciar.py)
 web/credenciales.toml
 CREDENCIALES.md
+
+# Pósters que la web baja de Wikipedia la primera vez que se piden
+web/cache_posters/

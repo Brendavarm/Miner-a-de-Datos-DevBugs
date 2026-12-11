@@ -117,7 +117,7 @@ function linea(id, etiquetas, valores) {
 
 /* ── Panel público ────────────────────────────────────── */
 function pintarCifras(r) {
-  $('#hero-sub').textContent = `Explora ${fmt(r.ratings)} calificaciones reales de MovieLens y deja que el modelo del proyecto arme una cartelera a medida para cualquiera de sus ${fmt(r.usuarios)} personas.`;
+  $('#hero-sub').textContent = `Explora ${fmt(r.ratings)} calificaciones reales de MovieLens y mira cómo el modelo del proyecto estima la nota que cada una de sus ${fmt(r.usuarios)} personas le pondría a las películas que aún no vio.`;
   $('#cifras-intro').textContent = `GroupLens recogió estas calificaciones entre ${r.desde} y ${r.hasta} en movielens.org. Cada persona calificó al menos ${r.min_por_usuario} películas.`;
   const items = [
     [fmt(r.ratings), 'calificaciones'],
@@ -361,25 +361,25 @@ function pintarComunidad(datos) {
 
 function pintarModelo(m) {
   if (!m.escalera) {
-    $('#mod-intro').textContent = 'Las métricas del modelo no están disponibles. Ejecuta WRANGLER/04_modelado/scripts/00_entrenar_todo.py y recarga la página.';
+    $('#mod-intro').textContent = 'Las métricas del modelo no están disponibles. Ejecuta modelo/scripts/00_entrenar_todo.py y recarga la página.';
     return;
   }
   const mf = m.escalera.at(-1), base = m.escalera[0];
-  $('#mod-intro').textContent = `El modelo aprende ${m.factores} rasgos ocultos de cada persona y de cada película. Se entrenó con ${fmt(m.n_train)} calificaciones y se evaluó con otras ${fmt(m.n_test)} que nunca vio. Se equivoca ${dec(mf.rmse, 2)} estrellas de media, frente a ${dec(base.rmse, 2)} si siempre predijera la media.`;
+  $('#mod-intro').textContent = `El modelo aprende ${m.factores} rasgos ocultos de cada persona y de cada película. Aprendió con el historial más antiguo de cada persona (${fmt(m.n_train)} calificaciones) y se evaluó estimando sus ${fmt(m.n_test)} calificaciones más recientes, que nunca vio. Al estimar esas notas futuras se equivoca de media ${dec(mf.mae, 2)} estrellas (MAE; RMSE ${dec(mf.rmse, 2)}), frente a un RMSE de ${dec(base.rmse, 2)} si siempre predijera la media.`;
   const nombres = m.escalera.map((e) => e.modelo.replace('pelicula', 'película'));
   const colores = m.escalera.map((_, i) => (i === m.escalera.length - 1 ? color('--violeta') : color('--ambar')));
   barras('g-modelo', nombres, m.escalera.map((e) => e.rmse), { horizontal: true, colores, formato: (v) => dec(v, 3), formatoEje: (v) => dec(v, 1) });
   tablaDatos('g-modelo', ['Modelo', 'RMSE', 'MAE'], m.escalera.map((e, i) => [nombres[i], dec(e.rmse, 4), dec(e.mae, 4)]));
 
   $('#p10').innerHTML = `
-    <h3>Aciertos en el top 10</h3>
-    <p>De las 10 películas que el modelo pone primero para cada persona, cuántas calificó después con 4 estrellas o más. Medido en ${fmt(m.p10_usuarios)} personas.</p>
+    <h3>De la nota estimada a la recomendación</h3>
+    <p>Con las notas estimadas se ordenan las películas de cada persona. De las 10 con la nota estimada más alta, cuántas calificó después con 4 estrellas o más. Medido en ${fmt(m.p10_usuarios)} personas.</p>
     <div class="p10-cifra">${dec(m.p10_modelo, 1)} %</div>
     <div class="p10-fila"><b>Factorización matricial: ${dec(m.p10_modelo, 1)} %</b>
       <div class="p10-barra" aria-hidden="true"><span style="width:${m.p10_modelo}%;background:${color('--violeta')}"></span></div></div>
     <div class="p10-fila"><b>Recomendar lo más popular: ${dec(m.p10_popularidad, 1)} %</b>
       <div class="p10-barra" aria-hidden="true"><span style="width:${m.p10_popularidad}%;background:${color('--ambar')}"></span></div></div>
-    <dl class="ficha-modelo"><dt>Rasgos ocultos</dt><dd>${m.factores}</dd><dt>Épocas de entrenamiento</dt><dd>${m.epoca}, elegidas con validación</dd><dt>Reparto</dt><dd>80 % entrenamiento, 20 % prueba</dd></dl>`;
+    <dl class="ficha-modelo"><dt>Rasgos ocultos</dt><dd>${m.factores}</dd><dt>Épocas de entrenamiento</dt><dd>${m.epoca}, elegidas con validación</dd><dt>Reparto</dt><dd>Por persona: 80 % más antiguo para entrenar, 20 % más reciente para probar</dd></dl>`;
 }
 
 async function cargarPublico() {
@@ -500,7 +500,7 @@ function entrada(r, i) {
   return `<li class="entrada imprimir" style="--i:${i}">
     <div class="entrada-talon">
       ${poster(r, 'poster-entrada')}
-      <p class="entrada-sello"><b aria-hidden="true">${dec(r.prediccion, 1)}</b><small>prevista<span class="sr">: nota ${dec(r.prediccion, 1)} de 5</span></small></p>
+      <p class="entrada-sello"><b aria-hidden="true">${dec(r.prediccion, 1)}</b><small>estimada<span class="sr">: nota ${dec(r.prediccion, 1)} de 5</span></small></p>
     </div>
     <div class="entrada-cuerpo">
       <div>

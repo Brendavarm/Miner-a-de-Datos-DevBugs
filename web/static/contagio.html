@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mapa de estrenos · Cartelera MovieLens</title>
+<title>Simulador de estrenos · Cartelera MovieLens</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/static/contagio.css">
 <script type="module" src="/static/contagio.js"></script>
@@ -11,56 +11,31 @@
 <body>
 <main>
   <nav class="barra" aria-label="Más páginas">
-    <a href="/ensayo">← Perfiles en directo</a>
-    <a class="marca" href="/">Cartelera MovieLens</a>
+    <a href="/">← Cartelera</a>
+    <a href="/ensayo">Predicciones en directo →</a>
   </nav>
   <header class="cabecera">
-    <div>
-      <p class="categoria">Escenario simulado</p>
-      <h1>Mapa de estrenos</h1>
-      <p>610 bots, uno por cada usuario de MovieLens. El que ve la película y le gusta se la recomienda a otros.</p>
-    </div>
-    <div class="reloj">
-      <span id="estado">Cargando…</span>
-      <strong id="dia">Día 0</strong>
-    </div>
+    <h1>Simulador de estrenos</h1>
+    <p>El modelo estima qué nota le pondría a una película cada una de las 610 personas de MovieLens. Quien le pondría buena nota se la recomienda a sus conocidos; quien no, se calla. Elige una película y mira hasta dónde llega.</p>
   </header>
 
-  <div class="panel mandos">
-    <form id="buscar">
-      <label for="pelicula">Película</label>
-      <input id="pelicula" type="search" list="opciones" autocomplete="off" placeholder="Busca otra película">
-      <datalist id="opciones"></datalist>
-      <button type="submit">Elegir</button>
-    </form>
-    <div class="grupo transporte" role="group" aria-label="Reproducción">
-      <button id="jugar" class="principal" disabled>▶ Empezar</button>
-      <button id="reiniciar" disabled>Reiniciar</button>
-      <button class="vel" data-vel="1" aria-pressed="true">×1</button>
-      <button class="vel" data-vel="2" aria-pressed="false">×2</button>
-      <button class="vel" data-vel="4" aria-pressed="false">×4</button>
-    </div>
-    <div id="sugeridas" class="grupo" role="group" aria-label="Películas con taquilla real"></div>
-    <div class="grupo opciones">
-      <label><input type="checkbox" id="piloto" checked> Piloto automático</label>
-      <label><input type="checkbox" id="seguido"> Al terminar, otra película</label>
-    </div>
-  </div>
+  <form class="panel mandos" id="buscar">
+    <label for="pelicula">Película</label>
+    <input id="pelicula" type="search" list="opciones" autocomplete="off" placeholder="Escribe un título, por ejemplo Toy Story">
+    <datalist id="opciones"></datalist>
+    <button type="button" id="jugar" class="principal" disabled>▶ Estrenar</button>
+    <p id="mensaje" role="status"></p>
+  </form>
 
   <div class="zona">
-    <section class="panel mapa-panel" aria-labelledby="mapa-titulo">
-      <h2 id="mapa-titulo" class="solo-lector">Mapa de la simulación</h2>
+    <section class="panel" aria-labelledby="mapa-titulo">
+      <h2 id="mapa-titulo">¿Quién la ve? <span id="dia">Día 0</span></h2>
       <div class="mapa" id="mapa">
         <canvas id="mapa-base" aria-hidden="true"></canvas>
-        <canvas id="mapa-bots" role="img" aria-label="Cada punto es un bot"></canvas>
-        <div id="ciudades" role="group" aria-label="Promocionar en una ciudad"></div>
+        <canvas id="mapa-bots" role="img" aria-label="Mapa: cada punto es una persona"></canvas>
+        <div id="ciudades" aria-hidden="true"></div>
       </div>
-      <div class="pie">
-        <div class="leyenda">
-          <span class="e0">Sin verla</span><span class="e1">La recomienda</span><span class="e3">Le gustó, ya no habla de ella</span><span class="e2">La vio y no le gustó</span><span class="estrella">★ Donde más arrasó de verdad</span>
-        </div>
-        <span class="nota">Geografía: <a href="https://www.naturalearthdata.com/downloads/110m-physical-vectors/">Natural Earth</a></span>
-      </div>
+      <p class="leyenda"><span class="anillo">Aún no la ve</span><span class="punto">La vio: el color es la nota que le pondría</span><span class="linea">Se la recomienda a alguien de otra ciudad</span></p>
     </section>
 
     <section class="panel ficha" aria-labelledby="titulo">
@@ -68,80 +43,34 @@
         <img id="poster" alt="" hidden>
         <div>
           <h2 id="titulo">…</h2>
-          <p id="gusto" class="nota"></p>
+          <p class="grande"><b id="media">–</b> <span>nota media que le pondrían</span></p>
         </div>
       </div>
-      <div id="marcha">
-      <div class="erre"><strong id="erre">–</strong><p id="erre-texto"></p></div>
-      <dl class="metricas">
-        <div><dt>Interés hoy</dt><dd id="interes">–</dd></div>
-        <div><dt>La vieron</dt><dd id="vistas">–</dd></div>
-      </dl>
-      <div class="rivales">
-        <p><span>Otros estrenos le quitan público</span><b id="rivales">0 %</b></p>
-        <div class="riel"><i id="rivales-barra"></i></div>
-      </div>
-      <p class="promos"><span>Promociones</span> <b id="promos"></b></p>
-      <p class="nota" id="promos-texto"></p>
-      </div>
-      <div id="final" class="final" role="status" hidden>
-        <h3 id="final-titulo"></h3>
-        <p id="final-motivo"></p>
-        <dl id="final-datos"></dl>
-        <div class="grupo">
-          <button id="suerte">Con otra suerte</button>
-          <span id="final-cuenta"></span>
-        </div>
-      </div>
-      <p id="mensaje" class="nota" role="status"></p>
-    </section>
-  </div>
 
-  <div class="graficos">
-    <section class="panel" aria-labelledby="g1">
-      <h2 id="g1">Interés por día <small>simulado</small></h2>
-      <p class="nota">Cuánto se habla de ella: 100 % sería que los 610 bots la acabaran de ver y la recomendaran.</p>
-      <div class="lienzo"><canvas id="g-interes" role="img" aria-label="Interés por la película a lo largo de los días"></canvas><div id="globo" class="globo" hidden></div></div>
-    </section>
-    <section class="panel" aria-labelledby="g4">
-      <h2 id="g4">Dónde arrasó de verdad <small>taquilla real</small></h2>
-      <p class="nota" id="boom-unidad"></p>
-      <div id="boom"></div>
-      <p class="nota" id="boom-fuentes"></p>
-    </section>
-    <section class="panel" aria-labelledby="g2">
-      <h2 id="g2">Quién la vio, por perfil <small>simulado</small></h2>
-      <p class="nota">Los mismos colores del mapa. Los perfiles son los de K-Means.</p>
-      <div id="perfiles"></div>
-    </section>
-    <section class="panel" aria-labelledby="g3">
-      <h2 id="g3">Qué va pasando</h2>
-      <ol id="eventos" aria-live="polite"></ol>
+      <h3>Qué nota le pondría cada persona</h3>
+      <div class="histo" id="histo" role="img"></div>
+      <div class="ejes" aria-hidden="true"><span>0,5★</span><span>1</span><span>1,5</span><span>2</span><span>2,5</span><span>3</span><span>3,5</span><span>4</span><span>4,5</span><span>5★</span></div>
+      <p class="leyenda"><span class="c0">No le gustaría (menos de 3★)</span><span class="c1">Regular (3 a 3,5★)</span><span class="c2">Le gustaría (4★ o más)</span></p>
+      <p class="nota">Parte clara de cada barra: aún no la vio. Parte llena: ya la vio.</p>
+
+      <dl class="cifras">
+        <div><dt>La vieron</dt><dd id="vistas">–</dd></div>
+        <div><dt>Hablan de ella hoy</dt><dd id="hablan">–</dd></div>
+      </dl>
+      <p id="final" class="final" role="status" hidden></p>
     </section>
   </div>
 
   <details class="panel reglas">
-    <summary>Cómo funciona y qué es supuesto</summary>
-    <div class="dos">
-      <div>
-        <h3>Sale de los datos</h3>
-        <ul>
-          <li>Cada bot es un usuario real de MovieLens, con su perfil de K-Means.</li>
-          <li>A quién le gusta: su nota real si calificó la película; si no, la que estima el modelo del proyecto. Con 4★ o más, la recomienda.</li>
-          <li>Cuánto habla de cine: según cuántas películas calificó.</li>
-          <li>Dónde arrasó: la taquilla de su estreno en cada país, en las nueve películas de los botones. Allí es más fácil que convenzan.</li>
-        </ul>
-      </div>
-      <div>
-        <h3>Es un supuesto</h3>
-        <ul id="supuestos"></ul>
-      </div>
-    </div>
-    <p>Inspirado en <em>Plague Inc.</em>: el mundo avanza solo, un número R decide si algo se propaga y hay viajes y sucesos al azar. En el juego nadie se recupera; aquí el interés se apaga solo, con un olvido exponencial como el de <a href="https://arxiv.org/abs/1612.03085">los modelos epidemiológicos de taquilla</a>. No predice público ni ventas reales.</p>
-    <h3>Datos por día</h3>
-    <div class="scroll"><table><thead><tr><th scope="col">Día</th><th scope="col">Interés</th><th scope="col">La vieron</th><th scope="col">Otros estrenos</th></tr></thead><tbody id="tabla"></tbody></table></div>
+    <summary>¿Cómo funciona?</summary>
+    <ul>
+      <li><b>La nota sale del modelo de regresión del proyecto.</b> Para cada persona estima qué nota (de 0,5 a 5★) le pondría a la película. Si ya la calificó en MovieLens, se usa su nota real.</li>
+      <li><b>Cuanto mejor nota, más la recomienda.</b> Con 3★ o menos no se la recomienda a nadie; con 4★, a veces; con 5★, siempre que puede.</li>
+      <li><b>El interés se apaga.</b> Quien acaba de verla habla mucho de ella; cada pocos días, la mitad. Quien calificó más películas en MovieLens habla más de cine.</li>
+      <li><b>Es una simulación, no una predicción de taquilla.</b> MovieLens no dice de dónde es cada persona, así que las ciudades se sortean, y el ritmo de las conversaciones es un supuesto.</li>
+    </ul>
   </details>
 </main>
-<footer>DevBugs · Escenario simulado: los resultados reales del recomendador están en <a href="/ensayo">Perfiles en directo</a>.</footer>
+<footer>DevBugs · Cuánto acierta el modelo con notas reales: <a href="/ensayo">Predicciones en directo</a>.</footer>
 </body>
 </html>
